@@ -1,6 +1,8 @@
 (function (root) {
   'use strict';
   const C = typeof module === 'undefined' ? root.DayCore : require('./core.js');
+  const W = typeof module === 'undefined' ? root.DayProgram : require('./program.js');
+  const M = typeof module === 'undefined' ? root.DayMoves : require('./moves.js');
   const ok = (yes,msg) => { if (!yes) throw new Error(msg||'文件内容有误，未修改本机记录'); };
   const fields = (obj,keys) => ok(C.isObject(obj) && Object.keys(obj).every(k=>keys.includes(k)));
   const str = (val,limit=500) => typeof val==='string' && val.length<=limit;
@@ -15,7 +17,7 @@
   };
 
   function validateRule(r) {
-    fields(r,['id','type','time','title','hint','days','from','until','slot','alert','extra','every','minutes']);
+    fields(r,['id','type','time','title','hint','days','from','until','slot','alert','extra','every','minutes','template']);
     ok(id(r.id) && C.has(C.types,r.type) && C.validTime(r.time) && C.validDate(r.from));
     ok(str(r.title,36) && r.title.trim() && str(r.hint,160));
     ok(typeof r.days==='string' && /^[1-7]{1,7}$/.test(r.days) && new Set(r.days).size===r.days.length);
@@ -24,6 +26,7 @@
     opt(r,'alert',flag); opt(r,'extra',flag);
     opt(r,'every',v=>Number.isInteger(v)&&num(v,1,52));
     opt(r,'minutes',v=>Number.isInteger(v)&&num(v,1,300));
+    opt(r,'template',v=>r.type==='gym'&&id(v));
   }
 
   function validateTest(t) {
@@ -109,9 +112,10 @@
     ok(C.isObject(cfg.custom));
     for(const [name,p] of Object.entries(cfg.custom)) {
       ok(C.has(C.descriptions,name));
-      fields(p,['sets','mode','goal','kg','rest','fixed','since']);
+      fields(p,['sets','mode','goal','kg','rest','fixed','since','after']);
       opt(p,'fixed',flag);
       opt(p,'since',C.validDate);
+      opt(p,'after',v=>!!p.since&&id(v));
       opt(p,'sets',v=>Number.isInteger(v)&&num(v,1,12));
       opt(p,'mode',v=>['time','count'].includes(v));
       opt(p,'goal',v=>Number.isInteger(v)&&num(v,1,3600));
@@ -135,11 +139,34 @@
       fields(s.cleared,Object.keys(C.descriptions));ok(Object.values(s.cleared).every(C.validDate));
     }
   }
+  function validateProgram(p){
+    fields(p,['minutes','focus','slow','managed','templates']);
+    opt(p,'minutes',v=>Number.isInteger(v)&&num(v,10,90));
+    opt(p,'focus',v=>Array.isArray(v)&&v.length<=3&&new Set(v).size===v.length&&v.every(g=>M.groups.includes(g)));
+    opt(p,'slow',flag);opt(p,'managed',flag);
+    if(p.templates===undefined)return;
+    ok(Array.isArray(p.templates)&&p.templates.length<=80);
+    const keys=new Set(),names=new Set();
+    for(const item of p.templates){
+      fields(item,['id','name','ids','base']);
+      ok(id(item.id)&&item.id.startsWith('p_')&&!keys.has(item.id));
+      ok(str(item.name,28)&&item.name.trim()&&!names.has(W.normalizeName(item.name)));
+      ok(Array.isArray(item.ids)&&num(item.ids.length,1,16)&&new Set(item.ids).size===item.ids.length&&
+        item.ids.every(k=>M.ids.includes(k)));
+      if(item.base!==undefined){
+        fields(item.base,item.ids);
+        validateCoach({rest:90,prep:5,sound:true,vibrate:true,auto:true,custom:item.base});
+      }
+      keys.add(item.id);names.add(W.normalizeName(item.name));
+    }
+  }
   function validate(db) {
     fields(db,['format','version','settings','routines','days','reference']);
     ok(['dayweave','dayweave-plan'].includes(db.format) && db.version===1,'版本不支持，请选择日循的计划或备份文件');
     const s = db.settings;
-    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength']);
+    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength','program']);
+    if(s.program!==undefined)validateProgram(s.program);
+    const known=k=>W.choices.includes(k)||!!W.lookup(db,k);
     if(s.strength!==undefined)validateStrength(s.strength);
     if(s.coach!==undefined) validateCoach(s.coach);
     ok(C.validDate(s.start) && str(s.goal,48) && s.goal.trim());
@@ -149,13 +176,16 @@
     const last = new Map();
     for (const r of db.routines.slice().sort((a,b)=>String(a.from).localeCompare(String(b.from)))) {
       validateRule(r);
+      opt(r,'template',known);
       ok(!last.has(r.id) || last.get(r.id)<r.from,'日程日期冲突');
       last.set(r.id,r.until||'9999-12-31');
     }
     ok(C.isObject(db.days) && Object.keys(db.days).length<=20000);
     for (const [date,d] of Object.entries(db.days)) {
       ok(C.validDate(date));
-      fields(d,['measure','entries','test','memo']);
+      fields(d,['measure','entries','test','memo','swaps']);
+      if(d.swaps!==undefined)ok(C.isObject(d.swaps)&&Object.keys(d.swaps).length<=200&&
+        Object.entries(d.swaps).every(([key,val])=>id(key)&&known(val)));
       opt(d,'memo',v=>str(v,1000));
       if (d.measure!==undefined) validateMeasure(d.measure);
       if (d.test!==undefined) validateTest(d.test);
@@ -210,10 +240,22 @@
       }
       if(current.reference) next.reference=C.clone(current.reference);
       if(current.settings.coach) next.settings.coach=C.clone(current.settings.coach);
+      if(current.settings.program){
+        const merged={...W.prefs(next),...C.clone(current.settings.program)};
+        const saved=C.clone(W.library(current));
+        for(const t of W.library(next))if(!saved.some(x=>x.id===t.id||W.normalizeName(x.name)===W.normalizeName(t.name)))saved.push(t);
+        if(saved.length)merged.templates=saved;
+        next.settings.program=merged;
+        if(merged.managed){
+          const prev=current.routines.filter(r=>W.regular(r)||r.template);
+          const ids=new Set(prev.map(r=>r.id));
+          next.routines=next.routines.filter(r=>!W.regular(r)&&!ids.has(r.id)).concat(C.clone(prev));
+        }
+      }
       if(current.settings.strength)next.settings.strength={...(next.settings.strength||{}),...C.clone(current.settings.strength)};
       if(current.settings.dumbbell)next.settings.dumbbell=true;
       for(const r of current.routines) {
-        if(r.id.startsWith('r') && !incoming.routines.some(x=>x.id===r.id))
+        if(r.id.startsWith('r') && !next.routines.some(x=>x.id===r.id&&x.from===r.from) && !incoming.routines.some(x=>x.id===r.id))
           next.routines.push(C.clone(r));
       }
     }

@@ -5,8 +5,6 @@ function replaceExercises(session,changed){
   const timer=[session.timerEnd,session.timerLeft];
   current.splice(0,current.length,...changed);
   session.guide=null;session.timerEnd=undefined;session.timerLeft=undefined;
-  if(session.t.entry.adHoc)
-    session.t.title=changed.length===1?'临时练 · '+Moves.get(changed[0].id).name:'临时练 · '+changed.length+' 个动作';
   if(session.t.entry.workout&&!saveSession()){
     session.guide=guide;
     [session.timerEnd,session.timerLeft]=timer;
@@ -15,9 +13,17 @@ function replaceExercises(session,changed){
   $('#timer',session.form).innerHTML='';
   redrawWorkout();
 }
-function feedbackButtons(ex,index){
-  return `<div class="feedback-picks" aria-label="${esc(Moves.get(ex.id).name)}的感受">
-    ${moveFeedback.map(([id,name])=>button(name,'moveFeel',index,ex.feedback===id?'active '+id:'',id)).join('')}
+function reflectFeedback(form,workout,value){
+  for(const block of $$('.feedback-picks',form)){
+    const ex=workout[Number(block.dataset.index)];
+    if(ex&&!ex.feedback)block.outerHTML=feedbackButtons(ex,Number(block.dataset.index),value);
+  }
+}
+function feedbackButtons(ex,index,overall){
+  const view=currentSheet(),session=view?.session||view?.training;
+  const selected=ex.feedback||overall||(session&&textValue(session.form,'feel'))||'fine';
+  return `<div class="feedback-picks" data-index="${index}" aria-label="${esc(Moves.get(ex.id).name)}的感受">
+    ${moveFeedback.map(([id,name])=>button(name,'moveFeel',index,selected===id?'active '+id+(ex.feedback?'':' inherited'):'',id)).join('')}
     </div>`;
 }
 function editOnce(index){

@@ -147,13 +147,16 @@ test('progression requires distinct dates and consensus rather than repeated tap
   assert.equal(advice(d,4,'pull').change,'hold');
   add(d,4,'pull',[1,1]);
   assert.equal(advice(d,4,'pull').change,'hold');
-  assert.deepEqual(advice(d,7,'pull').targets,[1,1,1]);
-  add(d,7,'pull',[1,1,1]);
+  assert.equal(advice(d,7,'pull').need,3);
+  add(d,7,'pull',[1,1]);
+  assert.deepEqual(advice(d,10,'pull').targets,[1,1,1]);
   add(d,10,'pull',[1,1,1]);
-  assert.deepEqual(advice(d,12,'pull').targets,[2,1,1]);
-  C.ensureDay(d,on(11)).test={pull:6};
-  assert.equal(advice(d,12,'pull').change,'start');
-  assert.equal(plan(d,12,'pull').goal,3);
+  add(d,13,'pull',[1,1,1]);
+  add(d,16,'pull',[1,1,1]);
+  assert.deepEqual(advice(d,19,'pull').targets,[2,1,1]);
+  C.ensureDay(d,on(20)).test={pull:6};
+  assert.equal(advice(d,21,'pull').change,'start');
+  assert.equal(plan(d,21,'pull').goal,3);
   S.validate(d);
 });
 

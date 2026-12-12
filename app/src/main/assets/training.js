@@ -32,8 +32,8 @@ function settingsCoach() {
   const parent=currentSheet()?.viewPlan;
   const target=session?day:parent?.d||nextTraining();
   const cfg=coach.settings(db);
-  const ids=parent?P.template(db,target,parent.key):Moves.ids.filter(id=>P.canUse(db,id)||cfg.custom[id]);
-  const base=session?session.workout:coach.plan(db,target,null,parent?.key,ids);
+  const ids=Moves.ids.filter(id=>P.canUse(db,id)||cfg.custom[id]);
+  const base=session?session.workout:parent?parent.info.exs:coach.plan(db,target,null,'quick',ids);
   const form=openSheet('跟练设置',`
     <div class="two">${numeric('rest',['组间休息','秒',0,900],cfg.rest,'1')+numeric('prep',['开始前准备','秒',0,30],cfg.prep,'1')}</div>
     <div class="quick-times">${[30,60,90,120,180].map(n=>button(n+' 秒','quickRest',n,'quick-seconds')).join('')}</div>
@@ -112,10 +112,11 @@ function applyCoachConfig(config,s) {
   closeSheet();
   if(s){
     cancelCues();s.timerEnd=undefined;s.timerLeft=undefined;s.guide=null;
-    s.workout.splice(0,s.workout.length,...nextPlan);s.t=currentTask(s.t.id)||s.t;
+    s.workout.splice(0,s.workout.length,...nextPlan);
+    if(s.t.entry.workout)s.t=currentTask(s.t.id)||s.t;
     $('#timer',s.form).innerHTML='';redrawWorkout();
   } else if(currentSheet()?.viewPlan) {
-    const {d,key}=currentSheet().viewPlan;closeSheet();exercisePreview(d,key);
+    const {d,key,taskId}=currentSheet().viewPlan;closeSheet();showPlan(d,key,taskId);
   }
 }
 
@@ -147,7 +148,10 @@ function startGuide() {
   form.addEventListener('input',event=>{
     const field=event.target;
     if(field.name==='resultNote')s.form.elements.note.value=field.value;
-    if(field.name==='resultFeeling')s.form.elements.feel.value=field.value;
+    if(field.name==='resultFeeling'){
+      s.form.elements.feel.value=field.value;
+      reflectFeedback(form,s.workout,field.value);
+    }
   });
   if(signals)signals.awake(true);
   view.onClose=()=>{
@@ -172,7 +176,7 @@ function drawGuide(view) {
   if(finished){
     if(signals)signals.awake(false);
     content.innerHTML=`<div class="finish-mark">${I('check',32,2.5)}</div><h2>已完成 ${n.done} / ${n.total} 组</h2>
-      <p class="caption">核对实际完成量。单项感受会优先用于调整下次目标。</p>
+      <p class="caption">核对实际完成量。未单独评价的动作跟随整体感受，默认一般。</p>
       <div class="finish-moves">${s.workout.map((item,i)=>{
         const done=item.sets.filter(x=>x.done);
         return !done.length?'':`<div class="finish-move"><b>${Moves.get(item.id).name}</b>
@@ -180,7 +184,7 @@ function drawGuide(view) {
           <div data-feedback="${i}">${feedbackButtons(item,i)}</div></div>`;
       }).join('')}</div>
       <h3>整体感受</h3>
-      <div class="control">${chips('resultFeeling',feelings,textValue(s.form,'feel')||'')}</div>
+      <div class="control">${chips('resultFeeling',workoutFeel,textValue(s.form,'feel')||'fine')}</div>
       ${area('resultNote','这次感觉如何？',textValue(s.form,'note'),'记录动作或负重的感受')}
       ${button(n.done?'完成打卡':'返回清单',n.done?'finishGuide':'back','','primary block')}
       ${n.done?button('返回清单修正次数或重量','back','','inline block'):''}`;

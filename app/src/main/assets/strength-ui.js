@@ -1,6 +1,6 @@
 'use strict';
 const P=window.DayStrength, Moves=window.DayMoves;
-const moveFeedback=[['easy','有余力'],['fine','适中'],['hard','吃力'],['form','不稳'],['pain','不适']];
+const moveFeedback=[['easy','轻松'],['fine','一般'],['hard','吃力'],['form','不稳'],['pain','不适']];
 const lineOf=(ex)=>P.setsText(ex.sets,ex.unit);
 const planChange={rep:'加量',load:'加重',set:'加组',ease:'减量',hold:'保持',fixed:'固定',start:'起步'};
 const settingFor=d=>d.settings.strength||(d.settings.strength={});
@@ -31,60 +31,6 @@ function weeklyWeigh() {
       commit(d=>C.revise(d,item.id,from,item),{close:'all',message:'已设为每'+repeatText(item)+' '+item.time,undo:true});
     });
 }
-function strengthOverview(){
-  const day=nextTraining(),m=P.opts(db);
-  const key=P.rotation(db,day),plan=DayCoach.plan(db,day),count=plan.length;
-  const scheduled=C.tasks(db,day).some(t=>t.type==='gym'&&t.status==='open'&&!t.entry.adHoc);
-  const kit=m.kit||'可调哑铃';
-  const when=m.eta&&m.eta>dateNow?'预计 '+C.shortDay(m.eta)+' 到货':'收到哑铃后启用';
-  return `${sub('力量训练清单',linkBtn('动作库 · '+Moves.ids.length+' 项','catalog'))}
-    <section class="card training-overview">
-    ${button(`<div class="overview-label">${I('dumbbell',18)}${scheduled?'下次 · '+asDate(day):'力量训练清单'}${tag(P.auto(db)?'自动调节':'固定目标','mint')}</div>
-      <h2>${P.titles[key]}<small>${count} 个动作</small>${arrow(20)}</h2>
-      <div class="move-strip">${plan.slice(0,3).map(ex=>poseArt(ex.id)).join('')}</div>`,
-      'preview',day,'overview-open')}
-      <div class="overview-controls">${button(I('play',17)+' 临时练','catalog','','primary grow')}
-        ${button('调整清单','manageList',key,'secondary grow',day)}</div>
-      ${row('adjust',db.settings.dumbbell?'哑铃配重与进阶':'开启哑铃训练',db.settings.dumbbell?
-        ((m.weights||[]).length?'已确认 '+m.weights.length+' 个单只档位':'先记录单只实重，再自动沿用'):kit+' · '+when,'equipment','','lilac')}
-    </section>`;
-}
-function exercisePreview(date,variant='') {
-  const d=C.validDate(date)?date:nextTraining();
-  const demo=!!variant&&!db.settings.dumbbell&&variant!=='home';
-  const model=demo?{...db,settings:{...db.settings,dumbbell:true}}:db;
-  const key=variant||P.rotation(model,d);
-  const variants=db.settings.dumbbell?[['a',P.titles.a],['b',P.titles.b]]:
-    [['home','自重'],['a','哑铃 A'],['b','哑铃 B']];
-  if(key==='extra')variants.push(['extra','巩固']);
-  const plans=P.suggest(model,d,DayCoach.settings(model),key);
-  const exs=plans.filter(e=>!e.blocked).map(P.makeExercise);
-  const blocked=plans.filter(e=>e.blocked);
-  openSheet('力量训练清单',`
-    ${segment(variants,key,'variant','wide')}
-    <div class="flex plan-line"><b>${asDate(d)} · ${P.titles[key]}</b><span>${exs.length} 动作 · ${C.workoutCount(exs).total} 组</span></div>
-    ${demo?hint('哑铃预览。到货确认后，A、B 两套训练会按力量日轮换。','dumbbell','lilac'):
-      hint(P.auto(db)?'目标来自最近的实做记录。按部位分组，编号是跟练顺序。点图查看发力提示。':'已关闭自动调节。可在配重与进阶中重新开启。','info')}
-    <div class="overview-controls">${button(demo?'确认器械':'调整清单',demo?'equipment':'manageList',key,'secondary grow',d)}
-      ${button('动作库','catalog','','secondary grow')}</div>
-    ${blocked.map(v=>row('wind',Moves.get(v.id).name+' · 暂缓',v.reason,'reviewPain',v.id,'sand')).join('')}
-    ${filterBar()}<div id="preview-list"></div>
-    ${!exs.length?hint('当前清单没有可练的动作，可以从动作库补充。','leaf'):''}
-    ${button('跟练设置','coachSettings','','secondary block')}`);
-  const view=currentSheet();
-  view.viewPlan={key,d,demo};
-  const paint=()=>{
-    $('#preview-list',view.el).innerHTML=exs.length?byMuscle(view,exs.map(e=>e.id),id=>{
-      const i=exs.findIndex(e=>e.id===id),ex=exs[i];
-      return `<section class="preview-ex"><div class="flex"><b><em>${C.pad(i+1)}</em>${esc(Moves.get(ex.id).name)}</b>${button(I('chart',18),'progressFor',ex.id,'inline','','查看动作进步')}</div>
-      ${muscleTags(ex.id)}<div class="target-text">${esc(lineOf(ex))}</div>
-      ${cueLine(ex)}
-      ${button(poseArt(ex.id),'helpEx',ex.id,'pose-link','','动作与发力说明')}
-      <p>${esc(Moves.get(ex.id).cue)}</p></section>`;
-    }):'';
-  };
-  wireSearch(view,paint);paint();
-}
 function equipmentSheet(){
   const m=P.opts(db),weights=m.weights||[], enabled=db.settings.dumbbell;
   const stats=[['total',['整套标称','kg',.1,1000]],['handle',['一根杆含卡扣','kg',.01,50]]];
@@ -103,7 +49,7 @@ function equipmentSheet(){
       <div id="plate-results"></div>
     </details>
     <details><summary>下次训练如何调整</summary>
-    <p class="intro">优先沿用上次实做重量和每组表现。不同训练日连续两次达标且有余力，或连续三次稳定完成，会小幅增加次数、秒数或组数。每次最多上调两个动作。</p>
+    <p class="intro">优先沿用上次实做重量和每组表现。同一目标在不同训练日稳定完成，轻松时至少 2 天，一般时 3 天再考虑增加次数、秒数或组数。引体等进阶动作再多练 1 天。可在训练偏好额外延长 1 天。每次最多上调两个动作。</p>
     <p class="intro">达到当前范围上限、完成三组且最近两次明确有余力时，才会考虑已确认的下一档。跨度超过 10% 就保持。初次重量由你试选。</p>
     <p class="intro">吃力、姿势不稳或中断较久会减量，不适则暂缓。自定义固定目标优先。以上为本地训练规则，可按实际情况手动调整。</p></details>
     ${submit('保存设置')}`,f=>{
@@ -208,16 +154,18 @@ function moveResults(view){
   $('#move-matches',view.el).innerHTML=byMuscle(view,all,card);
   const footer=$('#pick-actions',view.el);
   if(!footer)return;
-  const quick=mode==='quick',save=quick?'去跟练':mode==='list'?'保存清单':'调整本次';
+  const quick=mode==='quick',save=quick?'去跟练':mode==='list'?'保存清单':mode==='design'?'下一步':'调整本次';
   footer.innerHTML=button('已选 '+ids.length+' 项 '+I('down',15),'selectionOrder','','selected-count')+
+    (quick||mode==='list'?button('存模板','savePick','','inline stash-pick'):'')+
     button(quick?I('play',17)+save:save,'useSelection','','primary grow');
 }
 function pickMoves(mode='quick',opt={}){
   const {key,d=dateNow,session}=opt;
   const ids=session?session.workout.map(e=>e.id):mode==='list'?P.template(db,d,key):opt.ids||[];
-  const title={quick:'动作库 · 临时练',list:P.titles[key]+' · 调整清单',now:'调整本次动作',progress:'全部动作进步',log:'补记动作'}[mode];
+  const title={design:'选择模板动作',quick:'动作库 · 临时练',list:P.titles[key]+' · 调整清单',now:'调整本次动作',progress:'全部动作进步',log:'补记动作'}[mode];
   const interactive=mode!=='progress'&&mode!=='log';
   const help={
+    design:'点 ＋ 加入模板。点底部「已选」调整顺序，下一步设置名称和训练量。',
     quick:'点图了解动作，点 ＋ 选一项或多项。按历史带出目标，可在跟练前修改。只安排本次。',
     list:'点击 ＋ 加入或取消。点底部「已选」调整顺序。需启用对应器械才能加入周期清单。',
     now:'只修改本次，已经完成的组会保留。点「已选」可调整顺序。',
@@ -231,7 +179,7 @@ function pickMoves(mode='quick',opt={}){
     <div id="move-matches"></div>
     ${interactive?'<div id="pick-actions"></div>':''}`,null,'catalog-sheet');
   const view=currentSheet();
-  view.pickState={mode,key,d,session,ids,history:P.history(db,d),pains:P.discomfort(db,d)};
+  view.pickState={mode,key,d,session,ids,origin:opt.origin,history:P.history(db,d),pains:P.discomfort(db,d)};
   wireSearch(view,moveResults);
   moveResults(view);
 }
@@ -269,6 +217,7 @@ function selectId(id){
 function useSelection(){
   const view=currentSheet(),{ids,mode,key,d,session,reset}=view.pickState;
   if(!ids.length)return toast('请至少选择一个动作');
+  if(mode==='design')return designSelected(view.pickState);
   if(mode==='list'){
     return commit(data=>{
       const settings=settingFor(data),lists=settings.lists||(settings.lists={});
@@ -306,19 +255,18 @@ function reviewPain(id){
       if(!commit(d=>{
         const m=settingFor(d);(m.cleared||(m.cleared={}))[id]=dateNow;
       },{message:'已恢复轻量建议，如果不适请停下',undo:true}))return;
-      if(behind?.pickState)moveResults(behind);
-      else if(behind?.viewPlan){const {key,d}=behind.viewPlan;closeSheet();exercisePreview(d,key);}
+      if(behind?.pickState){behind.pickState.pains=P.discomfort(db,dateNow);moveResults(behind);}
+      else if(behind?.viewPlan){const {key,d,taskId}=behind.viewPlan;closeSheet();showPlan(d,key,taskId);}
       else if(behind?.session){
         if(!behind.session.t.entry.workout){
-          const s=behind.session;s.workout.splice(0,s.workout.length,...DayCoach.plan(db,day));
+          const s=behind.session;s.info=W.session(db,day,s.t);s.workout.splice(0,s.workout.length,...s.info.exs);
         }
         redrawWorkout();
       }else if(behind?.progressId){closeSheet();progressFor(id);}
     },'已恢复，轻量试练');
 }
 Object.assign(actions,{
-  helpEx:movementInfo,preview:exercisePreview,equipment:equipmentSheet,weighSchedule:weeklyWeigh,
-  variant(key){const {d}=currentSheet().viewPlan;closeSheet();exercisePreview(d,key);},
+  helpEx:movementInfo,equipment:equipmentSheet,weighSchedule:weeklyWeigh,
   calculatePlates:plateResults,
   chooseWeight(v){
     const field=currentSheet().form.elements.weights,all=parseWeights(field.value),w=Number(v);

@@ -41,6 +41,10 @@ function taskSummary(t){
     const n=C.workoutCount(e.workout);
     return n.done+' / '+n.total+' 组'+(e.note?' · '+e.note:(n.done<n.total && t.status==='open'?' · 继续练习':''));
   }
+  if(t.type==='gym'){
+    const info=W.session(db,day,t);
+    return info.title+' · '+chipInfo(info);
+  }
   if(t.type==='weigh' && C.dayData(db,day).measure && C.dayData(db,day).measure.weight)
     return C.dayData(db,day).measure.weight+' kg · 已记录';
   if(e.minutes) return e.minutes+' 分钟'+(e.pace?' · '+e.pace+' / 公里':'')+(e.hr?' · '+e.hr+' 次/分':'');
@@ -85,32 +89,16 @@ function homeView() {
     `;
 }
 function planView(){
-  const week=C.trainingWeek(db,dateNow), phase=C.phase(db,dateNow);
   const rules=db.routines.filter(r=>!r.extra && (!r.until || r.until>=dateNow) && r.from!==r.until)
     .sort((a,b)=>a.time.localeCompare(b.time));
-  const schedule=C.span(C.monday(dateNow),7).map(d=>{
-    const session=C.tasks(db,d).filter(t=>['gym','rest','walk','aerobic'].includes(t.type));
-    const first=session.find(t=>t.type==='gym'||t.type==='rest')||session[0];
-    const kind=first?first.type:'rest';
-    return button(`<small>${C.weekdays[C.weekday(d)%7]}</small>${badge(C.types[kind][1],C.types[kind][2],17)}
-      <span>${!first?'休息':kind==='gym'?'力量':kind==='aerobic'?'有氧':kind==='rest'?'恢复':'快走'}</span>`,
-      'pickDay',d,d===dateNow?'sport-day current':'sport-day','',asDate(d)+' '+session.map(t=>t.title).join(' '));
-  }).join('');
-  return viewHeading('我的计划',symbol('plus','newRoutine','添加周期日程'))+
-   `<section class="phase-card">
-      <div class="flex"><span class="phase-tag">第 ${week} 周</span>${button('调整计划 '+I('edit',15),'profile','','phase-edit')}</div>
-      <h2>${phase[0]}</h2><p>${phase[1]}</p>
-      <div class="ticks">${C.span(dateNow,12).map((d,i)=>'<i class="'+(week>i?'filled':'')+'"></i>').join('')}</div>
-    </section>
-    ${sub('本周运动',linkBtn('训练建议','guide'))}
-    <div class="card sports"><div class="sport-strip">${schedule}</div><p class="caption">每格显示主要活动，点日期查看当天全部安排。</p></div>
-    ${strengthOverview()}
+  return viewHeading('我的计划',button(I('adjust',17)+' 调整计划','planPrefs','','inline'))+
+   `${trainingBoard()}
     <div class="card compact guide-links">${weightSchedule()}
       ${row('bowl','外卖怎么选','按菜系选组合，保留主食和蔬菜','food','','apricot')}
       ${row('timer','跟练设置','组数、次数或时长、休息与倒计时提醒','coachSettings')}</div>
     ${sub('重复日程',linkBtn('添加','newRoutine'))}
     <div class="card compact routine-list">${rules.map(r=>button(taskBadge(r,20)+
-      `<span class="row-text"><b>${esc(r.title)}</b><small>${repeatText(r)}${r.from>dateNow?' · '+C.shortDay(r.from)+'起':''}</small></span><time>${r.time}</time>${arrow()}`,'editRule',r.id,'row',r.from)).join('') ||
+      `<span class="row-text"><b>${esc(r.title)}</b><small>${repeatText(r)}${r.type==='gym'&&r.template?' · '+esc(W.title(db,r.template)):''}${r.from>dateNow?' · '+C.shortDay(r.from)+'起':''}</small></span><time>${r.time}</time>${arrow()}`,'editRule',r.id,'row',r.from)).join('') ||
        empty('repeat','还没有重复日程','点击添加，设定每周重复的任务。')}</div>
     <p class="caption">单次安排请在「今天」中点选对应日期查看。</p>`;
 }

@@ -13,7 +13,7 @@ function progressSection(){
     <section class="card action-progress">
       ${preview||empty('dumbbell','记录第一次表现','测试或实际练习后，这里会显示每个动作的变化。')}
       <div class="overview-controls">${button(I('plus',16)+' 补记动作','logPicker',dateNow,'secondary grow')}
-        ${button(I('play',16)+' 临时练','catalog','','primary grow')}</div>
+        ${button(I('play',16)+' 临时练','quickChoice','','primary grow')}</div>
       <p class="caption">汇总全部日期的实做组和测试，点动作查看趋势。</p>
     </section>`;
 }
@@ -31,7 +31,7 @@ function progressFor(id){
     <div class="flex">${muscleTags(id)}${linkBtn('看图解','helpEx',id)}</div>
     ${first?`<div class="comparison">${summary(first,'最初')}${first!==last?I('arrow',18)+summary(last,'最近'):
       '<span>再完成一次练习，就能对比前后表现。</span>'}</div>`:empty('chart','还没有完整记录','练完一次或补记以往表现后，就能查看变化。')}
-    ${pause?row('wind','动作已暂缓','确认身体恢复后再轻量尝试','reviewPain',id,'sand'):''}
+    ${pause?row('wind','动作已暂缓','确认身体恢复后再轻量尝试','reviewPain',id,'sand'):upcomingMove(id)}
     <div class="overview-controls">${button('补记一次','singleLog',id,'secondary grow')}
       ${pause?'':button(I('play',16)+' 练这个动作','practiceOne',id,'primary grow')}</div>
     ${load?'<p class="caption">'+(m.db?'哑铃按单只含杆和卡扣的重量记录。':'负重仅指额外负重，不含体重。')+' 未填重量的组不计入重量趋势。</p>':''}
@@ -93,7 +93,7 @@ function singleLog(id,date){
       ${button('沿用首组数据','logSet','repeat','inline')}
       ${button('减一组','logSet','remove','inline')}</div>
     <p class="caption">${m.db?'重量为单只含杆和卡扣。':'额外负重不含自身体重。'}${side?'左右不同取较低的一侧。':''}重量可留空。</p>
-    <div class="control"><span>这个动作感觉如何</span>${chips('feedback',moveFeedback,'')}</div>
+    <div class="control"><span>这个动作感觉如何</span>${chips('feedback',moveFeedback,'fine')}</div>
     ${area('note','训练笔记（选填）','','记录动作细节和感受')}
     ${submit('保存实做记录')}`,f=>{
     const date=textValue(f,'date'),unit=textValue(f,'unit');
@@ -107,7 +107,7 @@ function singleLog(id,date){
     const act={id,unit,sets,goal:Math.min(...sets.map(s=>s.reps)),targets:sets.map(s=>s.reps),feedback:textValue(f,'feedback')};
     const entry={kind:'gym',title:'补记 · '+m.name,hint:'按实际完成量记录',time:C.stamp(),updated:C.stamp(),
       workout:[act],singleLog:true,note:textValue(f,'note'),status:'done'};
-    commit(data=>C.writeEntry(data,date,C.uid(),entry),{close:'all',message:'已记录 '+m.name+' · '+sets.length+' 组',undo:true});
+    commit(data=>C.writeEntry(data,date,C.uid(),entry),{close:'all',reward:true,message:'已记录 '+m.name+' · '+sets.length+' 组',undo:true});
   });
   const view=currentSheet();
   view.singleId=id;

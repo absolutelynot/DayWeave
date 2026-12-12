@@ -82,7 +82,7 @@ function commit(edit,options={}) {
   if(options.close==='all') closeAll();
   else if(options.close) closeSheet();
   if(options.render!==false) render(true);
-  if(options.message) toast(options.message,options.undo ? old : null);
+  if(options.message) toast(options.reward?rewardSummary(old,db,options.message):options.message,options.undo?old:null);
   else if(undoState) {undoState=null; notices.innerHTML='';}
   return true;
 }
@@ -155,7 +155,7 @@ function record(task,patch,opts={}) {
   const entry=patch ? C.entryFor(task,{updated:C.stamp(),...patch}) : null;
   if(!entry) return commit(d=>C.writeEntry(d,day,task.id,null),opts);
   for(const key of Object.keys(entry)) if(entry[key]===undefined) delete entry[key];
-  return commit(d=>C.writeEntry(d,day,task.id,C.clone(entry)),opts);
+  return commit(d=>C.writeEntry(d,day,task.id,C.clone(entry)),{reward:entry.kind==='gym'&&entry.status==='done',...opts});
 }
 function canLog(){
   if(day>dateNow){toast('请先选择今天或过去的日期');return false;}
@@ -171,6 +171,7 @@ Object.assign(actions,{
   },
   tab(id){
     if(id==='home' && page==='home') day=dateNow;
+    if(id==='plan')weekShift=0;
     page=id; filter='all'; closeAll(); render(false);
   },
   pickDay:v=>goDate(v),

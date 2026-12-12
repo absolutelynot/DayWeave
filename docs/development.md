@@ -32,8 +32,13 @@
 
 - WebView 调试可在电脑 Chrome 打开 `chrome://inspect/#devices` 并选择日循调试版。正式版关闭 WebView 调试。
 - Android 代码可在 Android Studio 中附加调试器。避免把包含健康记录或设备信息的日志贴进公开 Issue。
-- 业务逻辑在 `app/src/main/assets`。`core.js` 处理日历、训练起点和统计，`coachlogic.js` 处理跟练与计时，`fitdays.js` 将文字框转换为待核对的字段，`storage.js` 负责输入校验与计划合并。Android 源码在 `app/src/main/java/app/dayweave/mobile`。
+- 业务逻辑在 `app/src/main/assets`。`core.js` 处理日历、训练起点和统计，`strength.js` 处理逐项实绩与进阶，`program.js` 处理模板、周计划与单日替换，`growth.js` 从记录重算经验与徽章，`coachlogic.js` 处理跟练与计时，`fitdays.js` 将文字框转换为待核对的字段，`storage.js` 负责输入校验与计划合并。Android 源码在 `app/src/main/java/app/dayweave/mobile`。
 - 使用[内置版 ML Kit 中文文字识别](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)。模板匹配依赖几何位置、标签和范围校验。新增布局时请使用虚构的测试数据。
+
+### 计划数据兼容性
+
+- 旧数据无需迁移。可选的 `settings.program` 保存偏好和模板，周期力量日程按 `template` 引用模板。单日覆盖保存在 `days[date].swaps[ruleId]`。改周计划会分割日程的生效区间，原记录中的 `workout` 保存当时的目标及实绩。
+- 经验与等级按本地记录重新计算，无独立计数器。修改模板、恢复备份和重新打开页面都不会重复发放经验。测试使用虚构数据。调试时要确认包名以 `.debug` 结尾。
 
 ## 运行检查
 
@@ -67,7 +72,7 @@ Windows 便携环境可在 PowerShell 中先执行 `. .\tools\environment.ps1`�
 
 ### 发布下一版
 
-1. 递增 `version.txt` 中的版本号，例如 `1.1.1`，三段数字各小于 1000。创建对应的 `releases/v1.1.1.md`。应用的版本代码由主版本 × 1000000 + 次版本 × 1000 + 修订号生成。
+1. 递增 `version.txt` 中的版本号，例如 `1.2.1`，三段数字各小于 1000。创建对应的 `releases/v1.2.1.md`。应用的版本代码由主版本 × 1000000 + 次版本 × 1000 + 修订号生成。
 2. 完成测试，提交并推送至 `main`。核对 GitHub 上的 Android checks。正式包使用同一台可信电脑和原私钥构建。
 3. 本机安装 GitHub CLI 并使用 `gh auth login` 登录有仓库发布权限的账号。脚本也会查找本地根目录下的 `gh\bin\gh.exe`。Git 推送使用 Git 自己的凭据管理器。
 4. 在干净的已提交工作区执行签名和发布预检。签名脚本不会上传任何内容。

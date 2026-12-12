@@ -29,7 +29,7 @@ function openTask(t) {
   if(!t)return;
   if(day>dateNow) {
     openSheet(t.title,taskHead(t)+hint('到了当天就能打卡。你可以先调整这项安排。','calendar')+
-      (t.type==='gym'?button('预览动作','preview',day,'secondary block'):'')+taskActions(t));
+      (t.type==='gym'?button('预览动作','preview',day,'secondary block',t.id):'')+taskActions(t));
     return;
   }
   if(t.type==='weigh'||t.type==='tape') return measureSheet(day,t);
@@ -135,7 +135,7 @@ function openTest(date=day) {
       copyTextFields(value,f,['squatNote','bridgeNote','plankNote','walkNote','notes','walkStart','pace']);
       if(value.pace){value.pace=value.pace.replace('：',':');if(!C.validPace(value.pace))throw new Error('请检查平均配速，格式为 分:秒');}
       S.validateTest(value);
-      commit(d=>{C.ensureDay(d,date).test=value;},{close:'all',message:'测试已保存，建议已更新',undo:true});
+      commit(d=>{C.ensureDay(d,date).test=value;},{close:'all',reward:true,message:'测试已保存，建议已更新',undo:true});
     });
 }
 function listTests(){

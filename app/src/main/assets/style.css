@@ -43,9 +43,9 @@ svg.icon{flex:none;display:block}
 .date-trigger img{margin-right:5px}
 .date-trigger span{font-weight:730;letter-spacing:-.03em;font-size:21px}
 .date-trigger small{font-size:13px;margin-left:3px}
-.pill,.tag,.phase-tag{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;font-weight:600;font-size:12px;line-height:1.5;background:var(--soft);color:var(--green);padding:4px 10px}
+.pill,.tag{display:inline-flex;align-items:center;justify-content:center;border-radius:30px;font-weight:600;font-size:12px;line-height:1.5;background:var(--soft);color:var(--green);padding:4px 10px}
 .pill{min-height:34px}
-.week,.sport-strip,.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.week,.month{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
 .week{margin:10px -1px 15px;gap:4px;touch-action:pan-y}
 .day,.month-day{flex-direction:column;gap:0;position:relative;border-radius:17px;font-size:17px;line-height:1.3;padding:7px 0 10px;height:62px}
 .day b{font-weight:630;margin-top:2px}
@@ -124,20 +124,6 @@ svg.icon{flex:none;display:block}
 .nav-item{color:#77877e;font-size:11px;font-weight:550;flex:1;flex-direction:column;gap:3px;height:54px;line-height:1.35}
 .nav-item.selected{color:var(--green);font-weight:700}
 .nav-add{background:var(--green);color:#fff;border-radius:50%;width:50px;height:50px;margin:0 9px 6px;box-shadow:0 4px 10px #14634f38}
-.phase-card{background:linear-gradient(112deg,#155b4e,#27795d);color:white;padding:19px 21px 23px;border-radius:23px;position:relative;overflow:hidden}
-.phase-card:after{content:"";position:absolute;right:-30px;bottom:-130px;border-radius:50%;width:260px;height:220px;box-shadow:0 0 0 18px #97dfa012,0 0 0 36px #97dfa012,0 0 0 54px #97dfa012,0 0 0 72px #97dfa012;pointer-events:none;transform:rotate(-18deg)}
-.phase-card h2{font-size:24px;margin-top:10px}
-.phase-card p{font-size:13px;color:#e1f1da;margin-top:3px}
-.phase-tag{background:#daefc8;color:#1b5a48}
-.phase-edit{font-size:13px;color:#e3f3e9;min-height:30px}
-.ticks{display:flex;gap:5px;margin-top:21px}
-.ticks i{display:block;height:5px;border-radius:4px;flex:1;background:#ffffff33}
-.ticks .filled{background:#e9edab}
-.sports{padding:15px 9px}
-.sport-day{flex-direction:column;gap:7px;font-size:12px;min-width:0}
-.sport-day .badge{width:33px;height:33px;border-radius:12px}
-.sport-day.current .badge{box-shadow:0 0 0 2px white,0 0 0 3.5px #4b9379}
-.sports .caption{margin:12px 7px 0;font-size:11.5px}
 .summary-card{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;margin-top:15px;padding:19px 5px}
 .summary-card div+div{border-left:1px solid var(--rule)}
 .summary-card b{font-size:21px;display:block;color:var(--green);font-weight:680;line-height:1.25}
@@ -244,7 +230,7 @@ input::placeholder,textarea::placeholder{color:#86938a}
   .tools{gap:0}.task-body{gap:9px;padding-left:12px}.task-top b{font-size:15px}.task-top{gap:5px}
   .badge{width:38px;height:38px}.tick{width:45px}.seg button{padding:5px 9px}.summary-card small{font-size:11px}
   .hero{background-size:cover;background-position:80% center}.next-action{font-size:11px;margin-top:4px}
-  .summary{font-size:12px}.row{gap:9px}.chips span{padding:7px 10px}.sport-day .badge{width:30px;height:30px}
+  .summary{font-size:12px}.row{gap:9px}.chips span{padding:7px 10px}
 }
 @media(min-width:600px){
   body{background:#e8eee6}

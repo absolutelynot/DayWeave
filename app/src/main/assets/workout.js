@@ -20,25 +20,31 @@ function workoutBody(exercises) {
       <div class="sets">${ex.sets.map((s,j)=>`<div class="set ${s.done?'checked':''}">
         ${button(`<span class="set-circle">${s.done?I('check',15,2.6):j+1}</span><b>${s.reps} ${ex.unit}${s.kg?' · '+s.kg+' kg':''}</b>`,'set',i,'set-main',j,(s.done?'撤销':'完成')+name+'第'+(j+1)+'组')}
         ${button(I('edit',16),'setOptions',i,'set-edit',j,'改次数与负重')}</div>`).join('')}</div>
-      <div class="ex-feeling">这个动作感觉如何？</div>
+      <div class="ex-feeling">单项感受 · 未单选时跟随整体</div>
       ${feedbackButtons(ex,i)}
       </section>`;
   }).join('');
 }
 function gymSheet(t) {
   const e=t.entry;
-  const workout=C.clone(e.workout||t.initial||DayCoach.plan(db,day));
+  const info=e.workout||t.initial?null:W.session(db,day,t);
+  const workout=C.clone(e.workout||t.initial||info.exs);
+  if(info)t={...t,title:info.title};
   const form=openSheet(t.title,`
     <div class="training-progress"><div class="flex"><span id="work-count"></span><div id="timer"></div></div>
       <div class="progress"><i id="work-bar"></i></div></div>
     <div class="coach-start" id="coach-start"></div>
     <div id="live-targets"></div>
-    ${t.status==='done'||e.singleLog?'':button(I('plus',16)+' 增减动作与排序','sessionList','','inline block')}
+    <div class="board-buttons workout-tools">
+      ${t.status==='done'||e.singleLog?'':button(I('plus',16)+' 增减动作与排序','sessionList','','inline grow')}
+      ${button(I('plan',16)+' 存为模板','saveWorkout','','inline grow')}
+    </div>
+    ${info?.missing.length?hint('未启用所需器械，已排除'+esc(info.missing.map(id=>Moves.get(id).name).join('、'))+'。','info','sand'):''}
     ${hint(e.adHoc?'按实做记录生成，点「本次设置」修改组数、时间或单只重量。热身后开始，动作不稳就停。':
       '先热身 5–10 分钟。跟练会逐组提示，也可以点组数手动打卡。点铅笔改次数和重量，动作不稳就停。','dumbbell','lilac')}
     <div id="paused-moves"></div>
     <div id="exercises"></div>
-    <div class="control"><span>训练感受</span>${chips('feel',feelings,e.feel||'')}</div>
+    <div class="control"><span>整体感受 · 默认一般</span>${chips('feel',workoutFeel,e.feel||'fine')}</div>
     ${area('note','训练笔记（选填）',e.note,'哪些动作还需要调整？')}
     <div id="gym-foot">${taskFoot(t,'结束并记录')}</div>`,f=>{
        const n=C.workoutCount(workout);
@@ -52,8 +58,9 @@ function gymSheet(t) {
        if(n.done<n.total)confirmAction('完成本次训练？','已完成 '+n.done+' / '+n.total+' 组，按实际完成量保存即可。',finish,'保存实际组数');
        else finish();
     },'workout-sheet');
-  currentSheet().session={t,workout,form,day,timerEnd:e.timerEnd,timerLeft:e.timerLeft,guide:e.guide?C.clone(e.guide):null};
+  currentSheet().session={t,workout,info,form,day,timerEnd:e.timerEnd,timerLeft:e.timerLeft,guide:e.guide?C.clone(e.guide):null};
   form.addEventListener('change',event=>{
+    if(event.target.name==='feel')reflectFeedback(form,workout,event.target.value);
     if(event.target.name==='feel' && event.target.value==='pain')
       toast('有不适请立即停止，记录已完成的组即可');
   });
@@ -88,7 +95,7 @@ function redrawWorkout(){
   const t=session.t;
   $('#live-targets',form).innerHTML=t.status==='done'?'':`<div class="flex targets-caption"><b>本次目标</b><span>点动作修改</span></div>`+
     workout.map((ex,i)=>button(`<span>${Moves.get(ex.id).name}</span><b>${esc(lineOf(ex))}</b>${I('edit',14)}`,'editOnce',i,'live-target')).join('');
-  const paused=t.status==='done'||t.entry.adHoc?[]:P.suggest(db,day,coach.settings(db))
+  const paused=t.status==='done'||t.entry.adHoc?[]:(session.info?.blocked||[])
     .filter(p=>p.blocked&&!workout.some(ex=>ex.id===p.id));
   $('#paused-moves',form).innerHTML=paused.map(p=>row('wind',Moves.get(p.id).name+' · 暂缓',p.reason,'reviewPain',p.id,'sand')).join('');
   $('#exercises',form).innerHTML=workoutBody(workout)||hint('没有可练的动作，可用上方「增减动作与排序」挑选，或跳过今天的训练。','wind');

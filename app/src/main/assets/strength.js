@@ -4,7 +4,11 @@
   const M=typeof module==='undefined'?root.DayMoves:require('./moves.js');
   const opts=db=>db.settings.strength||{};
   const titles={a:'A · 蹲与推',b:'B · 髋与拉',home:'自重全身',extra:'轻量巩固'};
-  const levelName={easy:'有余力',fine:'适中',hard:'吃力',form:'动作不稳',pain:'不适','':'未评价'};
+  const levelName={easy:'轻松',fine:'一般',hard:'吃力',form:'动作不稳',pain:'不适','':'未评价'};
+  function threshold(db,id){
+    const extra=Number(M.get(id).difficulty==='进阶')+Number(!!db.settings.program?.slow);
+    return {easy:2+extra,fine:3+extra};
+  }
   const auto=db=>opts(db).auto!==false;
   const fixtures={pull:'pull',push:'push',squat:'squat',plank:'plank'};
   const canUse=(db,id)=>!!M.get(id)&&id!=='walk'&&(!M.get(id).db||db.settings.dumbbell)&&(id!=='pull'||db.settings.bar);
@@ -83,7 +87,7 @@
       maxKg:loaded.length?Math.max(...loaded):null,...other};
   }
   // One pass across all activities, ordered by calendar day. Tests and sets remain distinct.
-  function history(db,until) {
+  function history(db,until,omitted) {
     const index={};
     const add=(item)=>{(index[item.id]||(index[item.id]=[])).push(item);};
     const dates=Object.keys(db.days).filter(d=>d<=until).sort();
@@ -102,11 +106,16 @@
         if(e.kind!=='gym'||e.status==='skip'||!Array.isArray(e.workout))continue;
         for(const ex of e.workout) {
           const completed=ex.sets.filter(s=>s.done&&!s.skip);
-          if(!completed.length)continue;
+          if(!completed.length){
+            // Skipped movements interrupt a promotion streak but never become zero-rep performances.
+            if(omitted&&e.status==='done'&&e.workout.some(item=>item.sets.some(s=>s.done&&!s.skip)))
+              omitted[ex.id]={date,feedback:ex.feedback||e.feel||'fine'};
+            continue;
+          }
           const targets=ex.targets||ex.sets.map(()=>ex.goal);
           const met=completed.length===ex.sets.length&&ex.sets.every((s,i)=>s.reps>=targets[i]&&
             (ex.targetKg==null||(s.kg!=null&&s.kg>=ex.targetKg)));
-          const feedback=e.feel==='pain'?'pain':ex.feedback||e.feel||'';
+          const feedback=e.feel==='pain'?'pain':ex.feedback||e.feel||(e.status==='done'?'fine':'');
           add(record(ex.id,date,ex.unit,completed.map(s=>({...s})),{
             ref,feedback,met,targets:[...targets],targetKg:ex.targetKg,planned:ex.sets.length,
             note:e.note||'',test:false,single:!!e.singleLog,adHoc:!!e.adHoc,rest:ex.rest,finished:e.status==='done'
@@ -168,7 +177,7 @@
     const retried=(historyList||[]).some(r=>!r.test&&r.finished&&r.feedback!=='pain'&&r.date>=cleared&&r.date<=day);
     return {blocked,retake:!blocked&&!retried,date};
   }
-  function recommend(db,day,id,config,entries,key,allowProgress=true,pains) {
+  function recommend(db,day,id,config,entries,key,allowProgress=true,pains,skipped) {
     const info=M.get(id), origin=initial(db,day,id,key),cfg=config.custom[id]||{};
     const latest=(entries||[]).filter(r=>r.finished&&!r.test&&r.date<=day).slice(-1)[0];
     const useLast=latest&&!cfg.mode&&(!cfg.since||latest.date>=cfg.since);
@@ -178,9 +187,10 @@
     const test=C.baseline(db,day);
     const hi=timed?(id==='plank'&&test.backTired?20:info.unit.startsWith('秒')?info.high:60):
       info.unit.startsWith('秒')?12:info.high;
-    const goal=cfg.goal||(timed!==info.unit.startsWith('秒')?(timed?20:8):origin.goal);
-    const count=cfg.sets||origin.sets,rest=cfg.rest??(key==='quick'?latest?.rest:undefined)??config.rest;
-    const base={id,unit,rest,goal,targets:Array(count).fill(goal),kg:cfg.kg,change:'start',
+    const carry=cfg.since&&latest?.unit===unit?latest:null;
+    const goal=cfg.goal||(carry?Math.min(...carry.sets.map(s=>s.reps)):timed!==info.unit.startsWith('秒')?(timed?20:8):origin.goal);
+    const count=cfg.sets||carry?.count||origin.sets,rest=cfg.rest??(key==='quick'?latest?.rest:undefined)??config.rest;
+    const base={id,unit,rest,goal,targets:Array(count).fill(goal),kg:cfg.kg??(carry?uniformWeight(carry):undefined),change:'start',
       reason:cfg.since?'按你新设置的起点，之后根据记录调整':
         info.db?'首次先试可控的轻重量，记录单只实际重量':'按当前测试和器械安排起点'};
     const safe=safety(db,id,entries,day,pains);
@@ -191,7 +201,7 @@
     const rows=[];
     for(const r of (entries||[]).slice().reverse()){
       if(r.date>day||!r.finished||r.test)continue;
-      if(r.unit!==unit||r.date<cut||(cfg.since&&r.date<cfg.since))break;
+      if(r.unit!==unit||r.date<cut||(cfg.since&&r.date<cfg.since)||(r.date===cfg.since&&cfg.after===r.ref))break;
       rows.push(r);
     }
     const last=rows[0];
@@ -214,6 +224,9 @@
       const kg=base.kg??(last?uniformWeight(last):undefined);
       return make(base.targets,kg,'fixed',pinned?'按你固定的组数和目标':'已关闭自动调节');
     }
+    const gap=skipped&&skipped.date>=cut&&(!cfg.since||skipped.date>=cfg.since)?skipped:null;
+    const missed=gap&&(!last||gap.date>last.date);
+    if(auto(db)&&missed&&['hard','form'].includes(gap.feedback))return easier('上次未能完成此动作，先降低目标');
     if(!last)return base;
     const since=C.distance(day,last.date);
     const old=last.sets.map(s=>s.reps),kg=uniformWeight(last);
@@ -235,21 +248,22 @@
       const below=last.count<last.planned;
       return keep(below?'上次只完成部分组，先按实做组数练':'上次未达原目标，沿用实际完成量','ease');
     }
+    if(missed)return hold('上次跳过此动作，先巩固已完成的训练量');
     if(mixed)return hold('沿用上一次各组的实际重量，请逐组核对');
     if(since===0)return hold('今天已练过，沿用本次实绩，不再上调');
     if(info.db && !(kg>0))return hold('还没有可靠的单只重量，先记录负重');
     // At most one sample per day. Stop at the first incomplete, changed, or difficult dose.
-    const streak=[];
+    const streak=[],min=threshold(db,id);
     for(const r of rows) {
       if(streak.length&&streak[streak.length-1].date===r.date)continue;
-      if(!r.met || ['form','hard','pain'].includes(r.feedback) ||
+      if((gap&&r.date<gap.date)||!r.met || ['form','hard','pain'].includes(r.feedback) ||
           uniformWeight(r)!==kg || !sameReps(old,r.sets.map(s=>s.reps)) ||
           (streak.length&&C.distance(streak[streak.length-1].date,r.date)>=21))break;
-      streak.push(r);if(streak.length===3)break;
+      streak.push(r);if(streak.length===min.fine)break;
     }
-    const ready=streak.length>=3 || (streak.length>=2 && streak.slice(0,2).every(r=>r.feedback==='easy'||r.feedback==='fine') &&
-      streak.slice(0,2).some(r=>r.feedback==='easy'));
-    if(!ready)return hold('沿用上次实绩，等不同训练日稳定达标');
+    const need=streak.slice(0,min.easy).some(r=>r.feedback==='easy')?min.easy:min.fine;
+    if(streak.length<need)return {...hold((info.difficulty==='进阶'?'进阶动作，':'')+
+      '已稳定达标 '+streak.length+' / '+need+' 个训练日，先保持'),streak:streak.length,need};
     if(!allowProgress)return hold('本次先调整其他动作，这项保持不变');
     const message='近 '+streak.length+' 次稳定达标，';
     if(old.length>3 || Math.max(...old)>hi)return hold('保持你实际完成的训练量，不继续加量');
@@ -280,15 +294,15 @@
   }
   const upgraded=v=>['set','rep','load'].includes(v.change);
   function suggest(db,day,config,key=rotation(db,day),ids=template(db,day,key)){
-    const index=history(db,day),pains=discomfort(db,day);
+    const omitted={},index=history(db,day,omitted),pains=discomfort(db,day);
     // Rotate the two available progression slots to avoid favoring the first exercise.
-    const priority=ids.map(id=>({id,advice:recommend(db,day,id,config,index[id],key,true,pains)}));
+    const priority=ids.map(id=>({id,advice:recommend(db,day,id,config,index[id],key,true,pains,omitted[id])}));
     const ordered=priority.filter(x=>upgraded(x.advice));
     const pass=Object.keys(db.days).filter(d=>d<day&&Object.values(C.entries(db,d)).some(e=>e.kind==='gym'&&e.status==='done')).length;
     const promote=new Set();
     for(let n=0;n<Math.min(ordered.length,2);n++)promote.add(ordered[(pass+n)%ordered.length].id);
     return priority.map(({id,advice})=>upgraded(advice)&&!promote.has(id)?
-      recommend(db,day,id,config,index[id],key,false,pains):advice);
+      recommend(db,day,id,config,index[id],key,false,pains,omitted[id]):advice);
   }
   function makeExercise(plan){
     const {id,unit,goal,targets,rest,kg,reason,change}=plan;
@@ -298,7 +312,7 @@
     if(plan.perSetKgs)plan.perSetKgs.forEach((value,i)=>{if(value!=null)ex.sets[i].kg=value;});
     return ex;
   }
-  const api={opts,titles,levelName,weightsForPair,availableWeights,auto,nextDate,rotation,template,initial,canUse,
+  const api={opts,titles,levelName,threshold,weightsForPair,availableWeights,auto,nextDate,rotation,template,initial,canUse,
     history,record,setsText,label,series,safety,uniformWeight,discomfort,recommend,suggest,makeExercise};
   if(typeof module!=='undefined')module.exports=api;else root.DayStrength=api;
 })(globalThis);

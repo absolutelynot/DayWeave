@@ -68,7 +68,7 @@ function measureSheet(date,t=null) {
       if(t && t.type==='weigh' && !values.weight)throw new Error('称重打卡需要填写体重');
       if(t && t.type==='tape' && !C.tapeKeys.some(k=>values[k])) throw new Error('请至少填写一项围度');
       S.validateMeasure(result);
-      commit(d=>saveMeasure(d,date,result,t),{close:'all',message:'已保存 '+C.shortDay(date)+' 的测量',undo:true});
+      commit(d=>saveMeasure(d,date,result,t),{close:'all',reward:true,message:'已保存 '+C.shortDay(date)+' 的测量',undo:true});
     });
   form.elements.weight.step='0.01';
   const quick=$('.bottom-actions',form);
@@ -129,7 +129,7 @@ function reportSheet(payload,date) {
         const keep=isNew && checked(f,'keep');
         const pictureId=keep?vault.keep(id,dest,'report'):'';
         if(keep && !pictureId)return toast('报告图保存失败，可取消保留图片后重试');
-        const ok=commit(next=>saveMeasure(next,dest,result),{close:'all',message:'已保存 '+C.shortDay(dest)+' 的报告'});
+        const ok=commit(next=>saveMeasure(next,dest,result),{close:'all',reward:true,message:'已保存 '+C.shortDay(dest)+' 的报告'});
         if(ok) {
           if(page==='home'){day=dest;render(true);}
           else if(page==='records'){metric=values.weight?'weight':Object.keys(values)[0];morning=result.period==='morning';render(true);}

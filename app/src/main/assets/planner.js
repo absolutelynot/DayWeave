@@ -13,7 +13,7 @@ function quickAdd() {
       row('scale','体重与围度','体重、体脂率、腰腹围等','measure','','blue')+
       row('camera','添加体态照','拍照或从相册选，按角度对比','photoAdd','','mint')+
       row('bowl','记录饮食','补记一餐或一次加餐','quickLog','meal','apricot')+
-      (day===dateNow?row('dumbbell','临时练','按部位选动作，跟练并记录','catalog','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+
+      (day===dateNow?row('dumbbell','临时练','使用模板或自选动作，跟练并记录','quickChoice','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+
       row('walk','记录运动','快走、有氧或力量训练','quickSport')+
       row('target','体能测试','引体、俯卧撑、深蹲、臀桥、平板、快走','test','','lilac')+
       row('note','当天感受','记录睡眠、精力或其他感受','memo','','sand'):''}</div>`);
@@ -31,6 +31,8 @@ function templateEditor(old,recurring=false) {
     ${input('start',weekly?'开始日期':'日期',date,'date',old?'readonly':'required min="1900-01-01" max="2199-12-31"')}</div>
     ${input('hint','备注或提示',r.hint,'text','maxlength="160" placeholder="选填"')}
     <div class="control" id="slots"><span>饮食建议</span>${chips('slot',[['breakfast','早餐'],['main','正餐'],['snack','加餐']],r.slot||'main')}</div>
+    <label class="field" id="slots-gym"><span>训练模板</span>
+      <select name="gymTemplate">${templateOptions(r.template||(r.extra?'extra':'auto'))}</select></label>
     <div id="aerobic-time">${numeric('duration',['计划时长','分钟',1,300],r.minutes||20,'1')}</div>
     ${old?'':toggle('recurring','按周重复',weekly,'可选择星期和间隔')}
     <div class="control" id="days-of-week"><span>重复日期</span>
@@ -50,14 +52,20 @@ function templateEditor(old,recurring=false) {
       if(repeat) rule.every=Number(textValue(f,'every'));
       else rule.until=from;
       if(type==='aerobic') rule.minutes=Number(textValue(f,'duration'));
-      if(r.extra) rule.extra=true;
+      if(type==='gym'){
+        rule.template=textValue(f,'gymTemplate');
+        if(r.extra)rule.extra=true;
+      }
       S.validateRule(rule);
       const saved=commit(data=>{
         if(old) C.revise(data,r.id,from,rule); else data.routines.push(rule);
+        if(repeat&&(type==='gym'||r.type==='gym'))W.setup(data).managed=true;
       },{close:'all',message:'已保存日程',undo:true});
       if(saved && (!repeat || (page==='home' && fresh))) goDate(from);
     });
   const sync=()=>{
+    $('#slots-gym',form).hidden=textValue(form,'type')!=='gym';
+    form.elements.gymTemplate.disabled=$('#slots-gym',form).hidden;
     $('#slots',form).hidden=textValue(form,'type')!=='meal';
     $('#aerobic-time',form).hidden=textValue(form,'type')!=='aerobic';
     form.elements.duration.disabled=$('#aerobic-time',form).hidden;
@@ -111,10 +119,13 @@ Object.assign(actions,{
   newTask:()=>templateEditor(null,false),newRoutine:()=>templateEditor(null,true),
   editRule(id,from){const r=db.routines.find(x=>x.id===id && x.from===from); if(r)templateEditor(r);},
   removeRule(id,from){confirmAction('移除这项日程？','从选定日期起停止安排，已保存的打卡会保留。',()=>{
-    commit(d=>C.revise(d,id,from,null),{close:'all',message:'已移除日程',undo:true});
+    commit(d=>{
+      if(d.routines.some(r=>W.regular(r)&&r.id===id&&C.active(r,from)))W.setup(d).managed=true;
+      C.revise(d,id,from,null);
+    },{close:'all',message:'已移除日程',undo:true});
   },'移除',true);},
   profile:profileSheet,food:foodGuide,guide:trainingGuide,
-  quickSport(){openSheet('记录运动',(day===dateNow?row('play','临时练','挑选动作，带入上次的训练数据','catalog'):'')+
+  quickSport(){openSheet('记录运动',(day===dateNow?row('play','临时练','套用模板或自选动作，带入上次的训练数据','quickChoice'):'')+
     row('note','补记单个动作','实际完成的组数、次数或负重','logPicker',day,'lilac')+
     row('walk','快走','时长、配速和心率','quickLog','walk')+
     row('heart','其他有氧','骑车、跑步或体感游戏等','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
