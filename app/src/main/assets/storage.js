@@ -1,0 +1,196 @@
+(function (root) {
+  'use strict';
+  const C = typeof module === 'undefined' ? root.DayCore : require('./core.js');
+  const ok = (yes,msg) => { if (!yes) throw new Error(msg||'文件内容有误，未修改本机记录'); };
+  const fields = (obj,keys) => ok(C.isObject(obj) && Object.keys(obj).every(k=>keys.includes(k)));
+  const str = (val,limit=500) => typeof val==='string' && val.length<=limit;
+  const num = (val,a,b) => Number.isFinite(val) && val>=a && val<=b;
+  const id = key => typeof key==='string' && /^[a-z][a-z0-9_-]{0,40}$/i.test(key) && !(key in Object.prototype);
+  const opt = (obj,key,check) => ok(!C.has(obj,key) || check(obj[key]));
+  const flag = v => typeof v==='boolean';
+  const checkData = (obj,spec,additional) => {
+    fields(obj,[...Object.keys(spec),...additional]);
+    for (const [key,[,,a,b]] of Object.entries(spec))
+      opt(obj,key,v=>num(v,a,b) && (spec!==C.testFields || Number.isInteger(v)));
+  };
+
+  function validateRule(r) {
+    fields(r,['id','type','time','title','hint','days','from','until','slot','alert','extra','every','minutes']);
+    ok(id(r.id) && C.has(C.types,r.type) && C.validTime(r.time) && C.validDate(r.from));
+    ok(str(r.title,36) && r.title.trim() && str(r.hint,160));
+    ok(typeof r.days==='string' && /^[1-7]{1,7}$/.test(r.days) && new Set(r.days).size===r.days.length);
+    opt(r,'until',v=>C.validDate(v) && v>=r.from);
+    opt(r,'slot',v=>['','main','breakfast','snack'].includes(v));
+    opt(r,'alert',flag); opt(r,'extra',flag);
+    opt(r,'every',v=>Number.isInteger(v)&&num(v,1,52));
+    opt(r,'minutes',v=>Number.isInteger(v)&&num(v,1,300));
+  }
+
+  function validateTest(t) {
+    checkData(t,C.testFields,['unstable','backTired','pace','walkStart','notes','squatNote','bridgeNote','plankNote','walkNote']);
+    ok(Object.keys(C.testFields).some(k=>C.has(t,k)),'请至少填写一项测试结果');
+    opt(t,'pace',C.validPace); opt(t,'walkStart',C.validTime);
+    opt(t,'unstable',flag); opt(t,'backTired',flag);
+    for (const k of ['notes','squatNote','bridgeNote','plankNote','walkNote']) opt(t,k,v=>str(v));
+  }
+  function validateMeasure(m) {
+    checkData(m,C.metrics,['period','note','report','time']);
+    opt(m,'time',v=>str(v,8) && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(v));
+    if(m.report!==undefined) {
+      checkData(m.report,C.reportDetails,['source','shape','sex','balance']);
+      ok(m.report.source==='Fitdays');
+      for (const k of ['shape','sex','balance']) opt(m.report,k,v=>str(v,64));
+    }
+    ok(['morning','other'].includes(m.period));
+    ok(Object.keys(C.metrics).some(k=>C.has(m,k)),'请至少输入一个数值');
+    opt(m,'note',v=>str(v));
+  }
+  function validateEntry(e) {
+    fields(e,['kind','title','hint','time','slot','status','note','choice','foods','minutes','hr','pace','feel',
+      'workout','updated','timerEnd','timerLeft','guide','activity']);
+    ok(C.has(C.types,e.kind) && str(e.title,36) && e.title.trim() && str(e.hint,256) && C.validTime(e.time));
+    ok(['open','done','skip'].includes(e.status));
+    opt(e,'slot',v=>['','main','breakfast','snack'].includes(v));
+    opt(e,'note',v=>str(v)); opt(e,'choice',v=>str(v,50));
+    opt(e,'foods',v=>Array.isArray(v)&&v.length<=5&&v.every(s=>str(s,12)));
+    opt(e,'updated',C.validTime);
+    opt(e,'feel',v=>['easy','fine','hard','pain',''].includes(v));
+    opt(e,'minutes',v=>Number.isInteger(v)&&num(v,1,1440));
+    opt(e,'hr',v=>Number.isInteger(v)&&num(v,25,260));
+    opt(e,'pace',C.validPace);
+    opt(e,'timerEnd',v=>Number.isInteger(v)&&num(v,0,9999999999999));
+    opt(e,'timerLeft',v=>Number.isInteger(v)&&num(v,0,3600));
+    if(e.activity!==undefined) {
+      const a=e.activity;
+      fields(a,['duration','end','left','paused']);
+      ok(['aerobic','walk'].includes(e.kind) && e.status==='open');
+      ok(Number.isInteger(a.duration) && num(a.duration,60,18000) && a.duration%60===0 &&
+         Number.isInteger(a.left) && num(a.left,0,a.duration) &&
+         Number.isInteger(a.end) && num(a.end,0,9999999999999) && flag(a.paused) && a.paused===(a.end===0));
+    }
+    if (e.workout !== undefined) {
+      ok(e.kind==='gym' && Array.isArray(e.workout) && num(e.workout.length,1,20));
+      for (const ex of e.workout) {
+        fields(ex,['id','goal','unit','sets','rest']);
+        ok(C.has(C.descriptions,ex.id) && ['次','次/侧','秒','秒/侧'].includes(ex.unit) && num(ex.goal,1,3600));
+        opt(ex,'rest',v=>Number.isInteger(v)&&num(v,0,900));
+        ok(Array.isArray(ex.sets) && num(ex.sets.length,1,12));
+        for (const s of ex.sets) {
+          fields(s,['done','reps','kg','skip']);
+          ok(flag(s.done) && Number.isInteger(s.reps) && num(s.reps,1,3600));
+          opt(s,'kg',v=>num(v,0,300));
+          opt(s,'skip',flag);
+        }
+      }
+    }
+    if(e.guide!==undefined) {
+      const g=e.guide;
+      fields(g,['phase','i','j','side','end','left','duration','paused']);
+      ok(Array.isArray(e.workout) && ['prep','work','rest','ready','finished'].includes(g.phase));
+      ok(Number.isInteger(g.i) && Number.isInteger(g.j) && e.workout[g.i] && e.workout[g.i].sets[g.j]);
+      ok(num(g.end,0,9999999999999) && Number.isInteger(g.end) && num(g.left,0,3600)
+        && num(g.duration,0,3600) && [1,2].includes(g.side) && flag(g.paused));
+    }
+  }
+  function validateCoach(cfg) {
+    fields(cfg,['rest','prep','sound','vibrate','auto','custom']);
+    ok(Number.isInteger(cfg.rest) && num(cfg.rest,0,900) &&
+      Number.isInteger(cfg.prep) && num(cfg.prep,0,30) && isFlags(cfg));
+    function isFlags(v){return [v.sound,v.vibrate,v.auto].every(flag);}
+    ok(C.isObject(cfg.custom));
+    for(const [name,p] of Object.entries(cfg.custom)) {
+      ok(C.has(C.descriptions,name));
+      fields(p,['sets','mode','goal','kg','rest']);
+      opt(p,'sets',v=>Number.isInteger(v)&&num(v,1,12));
+      opt(p,'mode',v=>['time','count'].includes(v));
+      opt(p,'goal',v=>Number.isInteger(v)&&num(v,1,3600));
+      opt(p,'kg',v=>num(v,0,300));
+      opt(p,'rest',v=>Number.isInteger(v)&&num(v,0,900));
+    }
+  }
+  function validate(db) {
+    fields(db,['format','version','settings','routines','days','reference']);
+    ok(['dayweave','dayweave-plan'].includes(db.format) && db.version===1,'版本不支持，请选择日循的计划或备份文件');
+    const s = db.settings;
+    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach']);
+    if(s.coach!==undefined) validateCoach(s.coach);
+    ok(C.validDate(s.start) && str(s.goal,48) && s.goal.trim());
+    for (const k of ['bar','dumbbell','extraGym','notifications']) ok(flag(s[k]));
+    opt(s,'repo',v=>!v || C.validRepo(v));
+    ok(Array.isArray(db.routines) && db.routines.length<=4096);
+    const last = new Map();
+    for (const r of db.routines.slice().sort((a,b)=>String(a.from).localeCompare(String(b.from)))) {
+      validateRule(r);
+      ok(!last.has(r.id) || last.get(r.id)<r.from,'日程日期冲突');
+      last.set(r.id,r.until||'9999-12-31');
+    }
+    ok(C.isObject(db.days) && Object.keys(db.days).length<=20000);
+    for (const [date,d] of Object.entries(db.days)) {
+      ok(C.validDate(date));
+      fields(d,['measure','entries','test','memo']);
+      opt(d,'memo',v=>str(v,1000));
+      if (d.measure!==undefined) validateMeasure(d.measure);
+      if (d.test!==undefined) validateTest(d.test);
+      if (d.entries!==undefined) {
+        ok(C.isObject(d.entries) && Object.keys(d.entries).length<=200);
+        for (const [key,e] of Object.entries(d.entries)) {ok(id(key));validateEntry(e);}
+      }
+    }
+    if (db.reference!==undefined) {
+      const r=db.reference;
+      fields(r,['height','weight','fat','muscle','source']);
+      ok(str(r.source,240));
+      opt(r,'height',v=>num(v,70,260)); opt(r,'weight',v=>num(v,15,450));
+      opt(r,'fat',v=>num(v,1,90)); opt(r,'muscle',v=>num(v,1,300));
+    }
+    return db;
+  }
+  function decode(text) {
+    ok(str(text,8388608),'文件太大，最大支持 8 MB');
+    let obj;
+    try {
+      obj=JSON.parse(text.replace(/^\uFEFF/,''),(key,v)=>{
+        if (['__proto__','constructor','prototype'].includes(key)) throw new Error();
+        return v;
+      });
+    } catch (_) { throw new Error('无法解析，请选择日循导出的 JSON 文件'); }
+    return validate(obj);
+  }
+
+  function prepareImport(current,incoming) {
+    validate(incoming);
+    const next=C.clone(incoming);
+    const plan=next.format==='dayweave-plan';
+    next.format='dayweave';
+    // The backup cannot grant itself a permission or switch the configured update repository.
+    next.settings.notifications=false;
+    delete next.settings.repo;
+    if (current.settings.repo) next.settings.repo=current.settings.repo;
+    if (plan) {
+      for (const [day,local] of Object.entries(current.days)) {
+        const incomingDay = next.days[day] || {};
+        const merged={...incomingDay,...C.clone(local)};
+        if(incomingDay.entries || local.entries)merged.entries={...(incomingDay.entries||{}),...C.clone(local.entries||{})};
+        // A circumference-only entry can coexist with an imported scale report.
+        if(local.measure && incomingDay.measure) {
+          const m=local.measure, other=incomingDay.measure;
+          const hasScale=Object.keys(C.metrics).some(k=>!C.tapeKeys.includes(k) && m[k]!=null);
+          if(!hasScale) merged.measure={...other,...C.clone(m),period:other.period};
+          else for(const k of C.tapeKeys)if(m[k]==null && other[k]!=null)merged.measure[k]=other[k];
+        }
+        next.days[day]=merged;
+      }
+      if(current.reference) next.reference=C.clone(current.reference);
+      if(current.settings.coach) next.settings.coach=C.clone(current.settings.coach);
+      for(const r of current.routines) {
+        if(r.id.startsWith('r') && !incoming.routines.some(x=>x.id===r.id))
+          next.routines.push(C.clone(r));
+      }
+    }
+    return validate(next);
+  }
+
+  const api={decode,validate,validateTest,validateMeasure,validateEntry,validateRule,prepareImport};
+  if(typeof module!=='undefined') module.exports=api;
+  else root.DayStorage=api;
+})(globalThis);

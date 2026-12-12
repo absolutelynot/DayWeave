@@ -1,0 +1,48 @@
+/* Exercise figures and the guided interval session */
+.pose-link{width:100%;display:block}
+.pose{width:100%;margin:12px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;position:relative}
+.pose-frame{background:linear-gradient(130deg,#f0f6ef,#e5f1e9);border-radius:15px;overflow:hidden;text-align:center;padding:7px 3px 9px}
+.pose-frame svg{width:100%;display:block;height:100px}
+.pose figcaption{font-size:11px;color:#426c5c;line-height:1.45;margin-top:5px}
+.pose-go{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);border-radius:14px;background:white;color:var(--green);padding:5px}
+.pose.large .pose-frame svg{height:clamp(100px,17vh,168px)}
+.pose.large figcaption{font-size:12px}
+.pose.large{margin:17px 0}
+.coach-start,.guide-buttons{display:flex;gap:9px;align-items:center;margin:6px 0 12px}
+.coach-start button{padding:10px 12px;font-size:14px;gap:6px}
+.quick-times{display:flex;gap:6px;margin:9px 0}
+.quick-seconds{flex:1;min-height:35px;border-radius:11px;font-size:12px;color:var(--green);background:#edf4ed}
+.dose .chips{margin:8px 0}
+.dose .chips label,.dose .chips span{flex:1}
+.dose .two{align-items:end}
+.coach-sheet{height:100%}
+.coach-sheet .sheet-form{flex:1}
+.coach-sheet .body{padding-top:14px}
+#guide-screen{text-align:center}
+#guide-screen h2{font-size:23px;line-height:1.5;margin:14px 0 2px}
+.guide-phase>.flex>span:not(.tag),.guide-phase>p{font-size:13px;color:var(--sub)}
+.guide-clock{background:#e8f4e9;border-radius:23px;padding:14px 7px 18px;display:flex;align-items:center;justify-content:center;flex-direction:column;margin:16px 0 14px;color:var(--green)}
+.resting .guide-clock{background:#fdf2db;color:#8b591f}
+.guide-clock strong{line-height:1.13;font-size:clamp(38px,13vw,65px);font-weight:700;letter-spacing:-.035em}
+.guide-clock .urgent{color:#b85421}
+.guide-clock small{color:inherit;font-size:13px;margin-top:4px}
+.guide-phase .move-tip{text-align:left;line-height:1.72;color:#476258;font-size:14px;margin:12px 0 16px}
+.guide-buttons{position:sticky;bottom:0;padding:6px 0;background:white;margin-bottom:5px}
+.guide-buttons .primary{min-height:54px;font-size:17px}
+.guide-buttons .secondary{min-height:54px}
+.cardio-start{display:flex;align-items:flex-end;gap:12px;margin-top:12px}
+.cardio-start .field{flex:1;margin:0;min-width:0}
+.cardio-start .primary{flex:1;height:46px;padding:8px;font-size:15px}
+#cardio-clock{margin:12px 0 16px}
+#cardio-clock .guide-buttons{position:static}
+#cardio-clock .guide-buttons .primary{font-size:15px}
+#cardio-clock .guide-clock{margin-bottom:5px}
+.finish-mark{display:inline-flex;justify-content:center;align-items:center;background:#d8efdb;color:var(--green);width:72px;height:72px;border-radius:50%;margin:7vh auto 10px}
+#guide-screen .chips{justify-content:center}
+#guide-screen .field{text-align:left}
+@media(max-height:710px){
+  .pose.large{margin:10px 0}.pose.large .pose-frame svg{height:98px}
+  #guide-screen h2{font-size:21px;margin:5px 0 1px}
+  .guide-clock{padding:9px 7px 10px;margin:9px 0}.guide-clock strong{font-size:40px}
+  .guide-phase .move-tip{margin:8px 0;font-size:13px}
+}

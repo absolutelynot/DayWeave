@@ -1,0 +1,53 @@
+/* Data review and photo comparison */
+details{border:1px solid var(--rule);background:#fbfcfa;border-radius:15px;margin:10px 0;padding:0 13px}
+details[open]{padding-bottom:12px}
+summary{font-size:14px;color:var(--green);font-weight:650;list-style:none;display:flex;align-items:center;gap:6px;min-height:49px;cursor:pointer}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:7px;height:7px;transform:rotate(45deg);border-right:2px solid;border-bottom:2px solid;margin:-3px 3px 0 auto}
+details[open] summary:after{transform:rotate(225deg);margin-top:5px}
+.sticky-actions{position:sticky;bottom:0;z-index:2;background:white;padding:11px 0;box-shadow:0 -8px 13px -12px #22392e28}
+.scan-report,.compare-btn{width:100%;font-weight:650;font-size:14px;min-height:48px;gap:9px;color:#285d8c;background:#ebf3fd;border-radius:14px;margin:4px 0 8px}
+.tape-field{display:flex;align-items:center;gap:17px;padding:13px 0;border-top:1px solid var(--rule)}
+.tape-field>div{flex:1}
+.tape-field p,.report-title p{font-size:12px;line-height:1.65;color:var(--sub);margin-top:3px}
+.tape-field b{font-size:14px}
+.tape-field label{flex:none;width:102px;display:flex;align-items:center;border:1px solid #dee8dc;background:#f6f8f4;border-radius:13px;padding-right:10px}
+.tape-field input{min-width:0;flex:1;width:100%;padding:12px 5px 12px 9px;background:transparent;border:0;border-radius:12px;text-align:center}
+.report-title,.range-row,.album-actions{display:flex;align-items:center;gap:12px}
+.report-title{margin:0 0 12px}
+.report-mini,.report-mini img{border-radius:9px;width:57px;height:76px;flex:none;object-fit:cover}
+.report-mini{box-shadow:0 0 0 1px #d6e2d7;overflow:hidden}
+.report-group .field>span{min-height:22px}
+.report-group small{font-size:11px}
+.report-group .field>span small{white-space:nowrap}
+.important-values{padding-top:0}
+.photo-stage,.saved-picture,.zoom{width:100%;border-radius:16px;overflow:hidden;background:#ebefea;display:flex;justify-content:center}
+.saved-picture img,.photo-stage img{display:block;max-width:100%;max-height:54vh;object-fit:contain}
+.photo-stage img{max-height:34vh}
+.zoom{overflow:auto;max-height:60vh;display:block;touch-action:pan-x pan-y}
+.zoom img{width:100%;display:block}
+.range-row{font-size:12px;color:var(--sub);margin:18px 0 7px}
+.range-row input{min-width:0;flex:1;accent-color:var(--green)}
+.album-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:13px 0}
+.album-tab{font-size:12px;padding:0 10px;min-height:34px;border-radius:10px;background:#f2f5f0;color:var(--sub)}
+.album-tab.checked{background:var(--green);color:white}
+.album-actions{margin:4px 0}
+.album-actions button{padding:10px 12px}
+.compare-btn{background:var(--soft);color:var(--green)}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;margin:8px 0 17px}
+.photo-tile{display:block;position:relative;min-width:0}
+.photo-tile img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:13px;background:#eef3ee}
+.photo-tile span{position:absolute;bottom:28px;left:6px;background:#152c25b3;color:white;border-radius:8px;padding:2px 7px;font-size:11px}
+.photo-tile small{display:block;font-size:11px;margin-top:3px}
+.compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.compare-choice{background:#edf5ed;border-radius:12px;min-height:55px;font-weight:650;gap:7px;font-size:14px;color:var(--green)}
+.compare-choice small{display:block}
+.compare-pair img{width:100%;height:42vh;object-fit:contain;background:#eff3ed;border-radius:13px}
+.wipe{--split:50%;position:relative;width:100%;height:51vh;margin:13px 0;background:#eff3ed;border-radius:15px;overflow:hidden}
+.wipe img,.wipe input,.wipe-line{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#eff3ed}
+.wipe .wipe-top{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.wipe-line{left:var(--split);width:2px;background:white;box-shadow:0 0 7px #0004;pointer-events:none}
+.wipe-line:after{content:"↔";position:absolute;top:48%;left:-17px;background:white;color:var(--green);font-size:24px;width:36px;line-height:36px;text-align:center;border-radius:50%;box-shadow:0 2px 8px #1a30252a}
+.wipe input{opacity:0;cursor:ew-resize;margin:0;touch-action:none}
+.spinner{width:18px;height:18px;display:inline-block;border:2px solid #a5d3c1;border-right-color:transparent;border-radius:50%;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}

@@ -1,0 +1,86 @@
+# 构建、调试与发布
+
+日循采用 Android Java 外壳和包内 HTML、CSS、JavaScript。WebView 只提供本地资源与应用内图片。Android 部分处理原子写入、文件选择、图片管理、ML Kit 中文识别、通知和运动提示音。没有运行时网页服务。
+
+## 准备环境
+
+- Git、JDK 17、Android SDK Platform 36、Build Tools 35.0.0 和 Platform Tools。Gradle Wrapper 使用 8.11.1，首次安装依赖时需要联网。
+- Node.js 24 用于运行不依赖第三方包的测试。Android Studio 可直接打开包含 `settings.gradle` 的目录。
+- Windows 使用 PowerShell 5.1 或以上版本。在 `JAVA_HOME` 和 `ANDROID_HOME` 指定 JDK 与 SDK。也可放在仓库旁的 `DayWeave-Local\jdk` 和 `DayWeave-Local\sdk`，工具会自动识别。用 `DAYWEAVE_HOME` 可指定其他本地根目录。此目录应在仓库外。
+- 开发者可用自己的设备、Android Studio 模拟器或 LDPlayer。启用本机 ADB 调试后运行 `adb devices -l` 查看设备序列号。不要开放公网调试端口。
+
+### 日常调试
+
+在仓库根目录执行下列命令。默认脚本构建后使用 `adb install -r` 安装并启动日循调试版。多台设备时请指定序列号。
+
+```powershell
+.\debug.cmd
+.\debug.cmd -Serial emulator-5554 -Log
+.\debug.cmd -Offline
+```
+
+如需固定 LDPlayer 实例，在本地根目录创建 `machine.json`。请先在多开器中新建指定名称的实例，配置本地 ADB，并按实际安装位置改路径。
+
+```json
+{
+  "ldHome": "D:\\Apps\\LDPlayer9",
+  "instance": "DayWeave"
+}
+```
+
+脚本只选择指定名称的实例，必要时启动它。传入 `-Serial` 优先。`-NoBuild` 复用上一次构建产物，`-Offline` 仅对已缓存的依赖生效。遇到模拟器在线但不响应，检查对应实例并单独重启它。应用的两种包可以并存，调试版包名为 `app.dayweave.mobile.debug`，正式版为 `app.dayweave.mobile`。
+
+- WebView 调试可在电脑 Chrome 打开 `chrome://inspect/#devices` 并选择日循调试版。正式版关闭 WebView 调试。
+- Android 代码可在 Android Studio 中附加调试器。避免把包含健康记录或设备信息的日志贴进公开 Issue。
+- 业务逻辑在 `app/src/main/assets`。`core.js` 处理日历、训练起点和统计，`coachlogic.js` 处理跟练与计时，`fitdays.js` 将文字框转换为待核对的字段，`storage.js` 负责输入校验与计划合并。Android 源码在 `app/src/main/java/app/dayweave/mobile`。
+- 使用[内置版 ML Kit 中文文字识别](https://developers.google.com/ml-kit/vision/text-recognition/v2/android)。模板匹配依赖几何位置、标签和范围校验。新增布局时请使用虚构的测试数据。
+
+## 运行检查
+
+```powershell
+$files = (Get-ChildItem .\tests\*.test.cjs).FullName
+node --test $files
+.\gradlew.bat :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
+```
+
+Windows 便携环境可在 PowerShell 中先执行 `. .\tools\environment.ps1`，仅对当次会话生效。Linux 和 macOS 改用 `./gradlew`。GitHub Actions 在两个时区运行用例，检查 Wrapper 摘要、Lint、双版本构建、离线权限与 APK 16 KB 对齐。CI 不持有发布私钥。
+
+## 维护正式版
+
+项目已经有签名身份。[证书 SHA-256](../release-certificate.sha256) 用于验证同一签名。GitHub 的 APK 文件校验值则随版本变化。请阅读 [Android 应用签名说明](https://developer.android.com/studio/publish/app-signing.html)。
+
+### 备份与恢复签名
+
+本机根目录下的 `signing` 保存 PKCS#12 私钥和由当前 Windows 用户的 DPAPI 保护的口令。换机或重装系统前，务必在原 Windows 用户下导出加密的可移植副本，并把口令保存在另一个安全位置。
+
+```powershell
+.\tools\backup-key.ps1 -Destination 'E:\Offline\dayweave-backup.p12'
+```
+
+选择已存在的安全目录和全新的文件名。按提示输入至少 16 个字符的新口令。新机器上先准备开发环境、原仓库和可移植副本，再运行下列命令。恢复脚本会核对证书指纹，并拒绝覆盖已有签名目录。
+
+```powershell
+.\tools\restore-key.ps1 -Backup 'E:\Offline\dayweave-backup.p12'
+```
+
+已发布应用不能随意换签名。`-InitializeKey` 只用于尚未设置签名的新项目。请勿删除项目中已固定的证书指纹。私钥、口令、私人计划、个人照片和任何登录凭证都不得进入 Git。
+
+### 发布下一版
+
+1. 递增 `version.txt` 中的版本号，例如 `1.0.1`，三段数字各小于 1000。创建对应的 `releases/v1.0.1.md`。应用的版本代码由主版本 × 1000000 + 次版本 × 1000 + 修订号生成。
+2. 完成测试，提交并推送至 `main`。核对 GitHub 上的 Android checks。正式包使用同一台可信电脑和原私钥构建。
+3. 本机安装 GitHub CLI 并使用 `gh auth login` 登录有仓库发布权限的账号。脚本也会查找本地根目录下的 `gh\bin\gh.exe`。Git 推送使用 Git 自己的凭据管理器。
+4. 在干净的已提交工作区执行签名和发布预检。签名脚本不会上传任何内容。
+
+```powershell
+.\tools\sign.ps1
+.\tools\publish.ps1
+```
+
+5. 在带有测试记录的设备上用 `adb -s <序列号> install -r <新版 APK 路径>` 验证升级和数据保留。预检会检查仓库、提交、标签、版本、签名、权限和文件摘要。确认预检输出后再执行发布。
+
+```powershell
+.\tools\publish.ps1 -Publish
+```
+
+发布文件位于本地根目录 `releases\<版本号>\`。GitHub Release 只附带 `DayWeave.apk` 与 `SHA256SUMS.txt`，GitHub 另行生成源码归档。脚本拒绝替换已发布的同名版本。发布后请下载资产核对 SHA-256，并确认「我的 → 版本与更新」指向正确的仓库。

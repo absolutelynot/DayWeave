@@ -1,0 +1,43 @@
+name: Android checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Test calendar, workouts, reports and storage
+        run: |
+          for script in app/src/main/assets/*.js; do node --check "$script"; done
+          TZ=Asia/Shanghai node --test tests/*.test.cjs
+          TZ=America/New_York node --test tests/*.test.cjs
+      - name: Verify wrapper and prepare Android SDK
+        run: |
+          echo "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check -
+          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+      - name: Lint and assemble without private signing material
+        run: ./gradlew --no-daemon :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
+      - name: Check offline release and 16 KB APK alignment
+        run: |
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/manifest.txt"
+          if grep -E 'application-debuggable|android.permission.(INTERNET|READ_EXTERNAL_STORAGE|READ_MEDIA_IMAGES)' "$RUNNER_TEMP/manifest.txt"; then exit 1; fi

@@ -1,0 +1,57 @@
+plugins {
+    id 'com.android.application'
+}
+
+dependencies {
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.9.24')
+    implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
+    implementation 'androidx.exifinterface:exifinterface:1.4.1'
+    implementation 'androidx.core:core:1.16.0'
+}
+
+def versionText = rootProject.file('version.txt').text.trim()
+if (!(versionText ==~ /[1-9]\d{0,2}\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})/)) {
+    throw new GradleException("Use a stable x.y.z in version.txt, each part below 1000")
+}
+def parts = versionText.tokenize('.').collect { it.toInteger() }
+def repo = providers.environmentVariable('DAYWEAVE_REPO').getOrElse('absolutelynot/DayWeave')
+if (repo && !(repo ==~ /[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}/)) {
+    throw new GradleException("DAYWEAVE_REPO should be owner/repository")
+}
+
+android {
+    namespace 'app.dayweave.mobile'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.dayweave.mobile'
+        minSdk 26
+        targetSdk 36
+        versionCode parts[0] * 1000000 + parts[1] * 1000 + parts[2]
+        versionName versionText
+        buildConfigField 'String', 'REPOSITORY', '"' + repo + '"'
+        resValue 'string', 'app_name', '日循'
+    }
+    buildFeatures {
+        buildConfig true
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+            resValue 'string', 'app_name', '日循 · 调试'
+        }
+        release {
+            minifyEnabled false
+            debuggable false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        abortOnError true
+        checkReleaseBuilds true
+    }
+}
