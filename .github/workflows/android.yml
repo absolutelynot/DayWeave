@@ -31,7 +31,13 @@ jobs:
       - name: Verify wrapper and prepare Android SDK
         run: |
           echo "2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check -
-          sdkmanager "platforms;android-36" "build-tools;35.0.0"
+          # The Ubuntu image ships cmdline-tools outside PATH. Only install missing SDK packages.
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [[ ! -f "$sdk/platforms/android-36/android.jar" || ! -x "$sdk/build-tools/35.0.0/zipalign" ]]; then
+            JAVA_HOME="${JAVA_HOME_21_X64:-$JAVA_HOME}" "$sdk/cmdline-tools/latest/bin/sdkmanager" \
+              --sdk_root="$sdk" "platforms;android-36" "build-tools;35.0.0"
+          fi
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
       - name: Lint and assemble without private signing material
         run: ./gradlew --no-daemon :app:lintDebug :app:lintRelease :app:assembleDebug :app:assembleRelease
       - name: Check offline release and 16 KB APK alignment
