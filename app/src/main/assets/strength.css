@@ -1,0 +1,153 @@
+/* Strength library, per-exercise logbook and anatomy. */
+.sheet-top h2:focus{outline:none}
+.clear-find{font-size:12px;min-width:33px;flex:none}
+.targets-caption{font-size:14px;padding:5px 0}
+.targets-caption span{font-size:12px;color:var(--sub)}
+.live-target{width:100%;justify-content:space-between;align-items:center;gap:9px;min-height:44px;padding:7px 0;font-size:13px;text-align:left;border-bottom:1px solid var(--rule)}
+.live-target b{flex:1;text-align:right;font-size:12px;color:var(--green);font-weight:600}
+.live-target span{max-width:44%}
+.live-target .icon{flex:none;color:var(--sub)}
+.training-overview{padding:14px 16px 0}
+.overview-open{display:block;width:100%;text-align:left}
+.overview-label,.overview-open h2,.overview-controls,.plan-line,.focus-tags,.move-meta,.ex-dose,.guide-detail,.group-label,.focus-tag,.ex-feeling{
+  display:flex;align-items:center;gap:7px
+}
+.overview-label{font-size:13px;color:var(--green)}
+.overview-label .tag,.overview-open h2 small{margin-left:auto}
+.overview-open h2{margin:8px 0 12px}
+.overview-open h2 small,.plan-line span,.ex-dose span{font-size:12px;color:var(--sub);font-weight:500}
+.overview-controls{margin:12px 0;gap:10px}
+.overview-controls button{font-size:14px;padding:8px 9px;min-height:44px}
+.training-overview>.row{border-top:1px solid var(--rule)}
+.move-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.move-strip .pose,.move-thumb .pose{display:block;margin:0}
+.move-strip .pose-go,.move-strip figcaption,.move-strip .pose-frame:first-child,
+.move-thumb .pose-go,.move-thumb figcaption,.move-thumb .pose-frame:first-child{display:none}
+.move-strip .pose-frame,.move-thumb .pose-frame{padding:4px;border-radius:12px}
+.move-strip .pose-frame svg{height:65px}
+.move-strip .pose:nth-child(2) .pose-frame,.catalog-group:nth-child(even) .move-thumb .pose-frame{background:linear-gradient(135deg,#f8f3e9,#f9f0de)}
+.move-strip .pose:nth-child(3) .pose-frame{background:linear-gradient(115deg,#f3f1fb,#efecf8)}
+.plan-line{margin:16px 0 8px;flex-wrap:wrap}
+.preview-ex{padding:11px 2px 16px;border-bottom:1px solid var(--rule)}
+.preview-ex em{color:#69877a;font-size:12px;margin-right:8px;font-style:normal}
+.preview-ex p,.choose-note,.recommend,.ex-feeling,.load-note{font-size:13px;line-height:1.65;color:var(--sub)}
+.preview-ex>.flex>.inline{width:36px}
+.target-text,.target-summary{padding:5px 0;color:var(--ink);font-weight:630;font-size:14px}
+.target-summary{margin:4px 0}
+.recommend{display:flex;align-items:flex-start;gap:7px;line-height:1.6;font-size:12px;margin:5px 0 10px}
+.recommend span{color:#196047;background:#e6f3e9;font-size:11px;white-space:nowrap;border-radius:6px;padding:1px 6px;font-weight:600}
+.recommend.gentle span{background:#fff0dc;color:#8e5116}
+.plate-calc>summary{color:var(--green)}
+.weight-choice{display:flex;width:100%;min-height:44px;border-bottom:1px solid var(--rule);gap:9px;text-align:left;padding:6px}
+.weight-choice b{font-size:14px;min-width:70px}
+.weight-choice small{flex:1;color:var(--sub);font-size:12px}
+.weight-choice.chosen{color:var(--green);background:var(--soft)}
+.weight-picks{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 11px}
+.weight-picks button{min-width:60px;padding:5px 8px;background:var(--soft);border-radius:10px}
+.muscle-map{display:grid;grid-template-columns:minmax(100px,43%) 1fr;align-items:center;gap:12px;background:#f8faf7;padding:8px 11px 11px;border-radius:18px}
+.muscle-map svg{width:100%;max-height:180px}
+.muscle-map small{display:block;font-size:12px;color:var(--sub);margin:8px 0 5px}
+.muscle-map i,.focus-tag i{display:inline-block;flex:none;background:#df653d;border-radius:50%;width:7px;height:7px}
+.muscle-map i{margin-right:5px}
+.muscle-map b{font-size:15px}
+.muscle-map p{font-size:13px}
+.focus-tag{min-height:35px;gap:5px;font-size:12px;color:#7c442e;font-weight:580;text-align:left;padding:2px 0}
+.focus-tag .icon{flex:none;opacity:.7}
+.lesson{margin:16px 0 10px}
+.lesson b{display:flex;gap:7px;align-items:center;color:var(--green)}
+.lesson.avoid b{color:#96562e}
+.lesson p{font-size:14px;line-height:1.7;color:#40564d;margin:7px 0 0}
+.catalog-sheet{height:100%}
+.catalog-sheet .sheet-form{flex:1}
+.catalog-sheet .body{min-height:100%;display:flex;flex-direction:column}
+.find-moves{position:sticky;top:0;background:#fff;padding:9px 0 11px;z-index:3;border-bottom:1px solid var(--rule)}
+.catalog-sheet .find-moves{margin-top:-10px}
+.find-input{display:flex;align-items:center;gap:9px;background:#f3f6f1;color:#657b6f;border-radius:13px;padding:0 13px}
+.find-input input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);height:42px;font-size:14px}
+.parts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin:6px 0 8px}
+.parts button{position:relative;white-space:nowrap;font-size:13px;min-height:37px;color:var(--sub);padding:3px 0}
+.parts button.on{color:var(--green);font-weight:750}
+.parts button.on::after{content:"";position:absolute;left:28%;right:28%;bottom:0;background:var(--green);height:3px;border-radius:4px}
+.gear.seg.wide button{padding:4px 5px;font-size:12px;min-height:31px}
+.choose-note{padding:10px 1px 1px;font-size:12px}
+#move-matches{flex:1}
+.group-label{margin:15px 0 6px;font-size:16px}
+.group-label small{display:inline-flex;align-items:center;justify-content:center;color:var(--green);background:#ebf4ee;min-width:20px;height:20px;border-radius:50%;font-size:11px;font-weight:650}
+.move-line{display:grid;grid-template-columns:76px 1fr 40px;gap:4px 11px;align-items:center;margin:0 -4px;padding:10px 5px;border-bottom:1px solid var(--rule)}
+.move-line.marked{background:#f1f8f1;border-radius:14px;border-color:transparent}
+.move-thumb{width:76px;flex:none}
+.move-thumb .pose-frame{padding:6px 0}
+.move-thumb .pose-frame svg{height:61px}
+.move-main,.mini-history{min-width:0}
+.move-title{display:block;text-align:left;line-height:1.45;width:100%}
+.move-title b,.mini-history b{display:block;font-size:15px;font-weight:660;margin:0 0 3px}
+.move-title span,.mini-history small{display:block;font-size:12px;color:var(--sub)}
+.move-meta{margin:3px 0 0;gap:10px}
+.move-meta .inline{min-height:28px;font-size:12px;padding:1px 4px}
+.move-meta .tag{font-size:11px;padding:2px 8px}
+.catalog-check{width:40px;height:40px;border-radius:14px;background:var(--soft);color:var(--green)}
+.catalog-check.selected{background:var(--green);color:#fff}
+.catalog-check.inactive{color:#879989;background:#f2f4f0}
+.last-dose{grid-column:2/4;text-align:left;justify-content:flex-start;font-size:12px;line-height:1.6;color:var(--green);min-height:25px}
+#pick-actions{position:sticky;bottom:-1px;z-index:4;display:flex;align-items:center;gap:12px;padding:10px var(--page) calc(10px + env(safe-area-inset-bottom,0px));background:white;border-top:1px solid var(--rule);margin:12px calc(-1 * var(--page)) calc(-20px - env(safe-area-inset-bottom,0px))}
+.selected-count{min-height:45px;padding:0 10px 0 6px;font-size:14px;font-weight:650;color:var(--green)}
+.order-item{display:flex;align-items:center;padding:4px 0;border-bottom:1px solid var(--rule);font-size:13px}
+.order-item b{flex:1}
+.order-item span{font-size:11px;color:var(--sub);margin-right:7px}
+.order-item button{height:41px;width:38px}
+.order-item .flip .icon{transform:rotate(180deg)}
+.ex-dose,.guide-detail{justify-content:space-between;gap:6px}
+.ex-dose{border-top:1px solid var(--rule);padding:2px 0}
+.load-note{font-size:12px;color:var(--sub);margin-bottom:6px}
+.ex-feeling{font-size:12px;margin:12px 0 7px}
+.feedback-picks{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 1fr;gap:5px}
+.feedback-picks button{font-size:12px;min-height:36px;padding:5px 1px;background:#f4f6f1;color:var(--sub);border:1px solid transparent;border-radius:10px}
+.feedback-picks button.active{background:var(--soft);border-color:#9dc4ad;color:var(--green);font-weight:650}
+.feedback-picks button.active.hard,.feedback-picks button.active.form{background:#fef2dc;border-color:#f6cb85;color:#895129}
+.feedback-picks button.active.pain{background:#fff1e8;color:#a54632;border-color:#dc987b}
+.guide-detail{margin-top:4px}
+.guide-detail .inline{white-space:nowrap;flex:none}
+.guide-detail+.pose{margin-top:4px}
+.guide-detail .focus-tag{line-height:1.35}
+#guide-screen .finish-mark{margin:8px auto}
+.finish-move{padding:14px 0;border-bottom:1px solid var(--rule);text-align:left}
+.finish-move b,.finish-move span{display:block}
+.finish-move span{font-size:13px;color:var(--sub);margin:4px 0 7px}
+.action-progress{padding:5px 15px 12px}
+.action-progress .caption{margin:0}
+.recent-move{width:100%;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--rule);padding:12px 0;text-align:left}
+.recent-move .move-thumb{width:62px}
+.recent-move .move-thumb .pose-frame svg{height:45px}
+.recent-move>.icon{color:var(--sub);flex:none}
+.mini-history{flex:1}
+.mini-history small+small{margin-top:2px}
+.mini-history small:first-of-type{color:var(--green)}
+.comparison{display:grid;gap:10px;grid-template-columns:1fr 20px 1fr;align-items:center;padding:14px;border-radius:18px;margin:7px 0 15px;background:linear-gradient(120deg,#f1f5ee,#e9f5ea)}
+.comparison small,.comparison>span{display:block;color:#5f776d;font-size:12px}
+.comparison>span{grid-column:2/-1}
+.comparison b{font-size:15px;margin:5px 0;display:block;color:var(--deep);overflow-wrap:normal}
+.comparison>.icon{color:#6c9684}
+#performance-chart .caption{margin-top:10px}
+#performance-chart .sub{margin-top:20px}
+.progress-event{display:block;width:100%;text-align:left;border-top:1px solid var(--rule);padding:12px 0}
+.progress-event time{font-size:12px;color:var(--sub);margin-right:auto}
+.progress-event .icon{color:var(--sub)}
+.progress-event b{display:block;font-size:15px;margin:5px 0;color:var(--deep)}
+.progress-event p,.progress-event>span{font-size:13px;color:var(--sub);line-height:1.7;white-space:pre-wrap}
+.logged-set{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.logged-set .field{margin:7px 0}
+@media(max-width:370px){
+ .move-line{grid-template-columns:63px 1fr 38px;gap:4px 8px}
+ .move-thumb{width:63px}
+ .move-title b,.mini-history b{font-size:14px}
+ .parts button{font-size:12px}
+ .gear.seg.wide button{padding:4px 2px;font-size:11px}
+ .feedback-picks{gap:3px}
+ .ex-dose span,.feedback-picks button{font-size:11px}
+ .guide-detail .inline{font-size:12px}
+ .overview-controls button{font-size:13px}
+}
+@media(max-height:570px){
+ .find-moves{position:static}
+ .move-strip .pose-frame svg{height:49px}
+}

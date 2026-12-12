@@ -29,7 +29,7 @@ function openTask(t) {
   if(!t)return;
   if(day>dateNow) {
     openSheet(t.title,taskHead(t)+hint('到了当天就能打卡。你可以先调整这项安排。','calendar')+
-      (t.type==='gym'?button('预览动作','preview','','secondary block'):'')+taskActions(t));
+      (t.type==='gym'?button('预览动作','preview',day,'secondary block'):'')+taskActions(t));
     return;
   }
   if(t.type==='weigh'||t.type==='tape') return measureSheet(day,t);

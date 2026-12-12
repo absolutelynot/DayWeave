@@ -13,6 +13,7 @@ function quickAdd() {
       row('scale','体重与围度','体重、体脂率、腰腹围等','measure','','blue')+
       row('camera','添加体态照','拍照或从相册选，按角度对比','photoAdd','','mint')+
       row('bowl','记录饮食','补记一餐或一次加餐','quickLog','meal','apricot')+
+      (day===dateNow?row('dumbbell','临时练','按部位选动作，跟练并记录','catalog','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+
       row('walk','记录运动','快走、有氧或力量训练','quickSport')+
       row('target','体能测试','引体、俯卧撑、深蹲、臀桥、平板、快走','test','','lilac')+
       row('note','当天感受','记录睡眠、精力或其他感受','memo','','sand'):''}</div>`);
@@ -73,7 +74,7 @@ function profileSheet() {
     ${input('start','训练周期起点',s.start,'date','min="1900-01-01" max="2199-12-31" required')}
     <p class="caption">起点用于计算训练周数，不移动已有日程。</p>
     ${toggle('bar','有单杠',s.bar,'正握引体测试达到 2 次后安排单次练习')}
-    ${toggle('dumbbell','哑铃已到位',s.dumbbell,'加入划船和轻重量侧平举，可逐组记录重量')}
+    ${toggle('dumbbell','哑铃已到位',s.dumbbell,'切换到哑铃与自重的 A、B 轮换清单。配重在「我的」单独设置')}
     ${toggle('extraGym','恢复良好后增加一天力量',s.extraGym,'从第 3 周起可加周四，前一天练过力量会改为恢复')}
     ${hint('前两周以练稳为主。对动作没把握或仍有不适时，先休息，必要时请专业人士现场指导。','leaf')}
     ${submit('保存设置')}`,form=>{
@@ -100,18 +101,11 @@ function trainingGuide() {
     <p>连续三次达到安排时长并反馈轻松，下次加 2 分钟，最多到 30 分钟。觉得吃力时缩短。</p></div>
     <div class="reading"><b>第 1–2 周 · 恢复节奏</b><p>每周两次非连续力量练习。先热身 5–10 分钟，做动作时能稳定呼吸、保留余力。组间可休息 1–2 分钟，没缓过来就多休息。</p></div>
     ${t.unstable||t.backTired?hint((t.unstable?'单腿动作还不稳，先练双腿臀桥。':'')+(t.backTired?'平板换成短组，腰累或动作走样就停。':''),'wind','sand'):''}
-    <div class="reading"><b>第 3–6 周 · 巩固动作</b><p>上次练完感觉轻松且组数达标，清单会给一个动作小幅加次。保持同一负重，动作做稳再调整。恢复良好可在「目标与器械」开启周四加练。</p></div>
+    <div class="reading"><b>第 3–6 周 · 巩固动作</b><p>同一动作在多个训练日稳定达标，清单会小幅加次或加组。吃力或姿势不稳，先减量。建议重复练习时保持相同条件。恢复良好可在「目标与器械」开启周四加练。</p></div>
     <div class="reading"><b>第 7–12 周 · 逐步进阶</b><p>结合记录，先提高动作质量和稳定性，再考虑增加负重。每四周可用同样的方法复测围度和动作，避免反复力竭。</p></div>
     <div class="reading"><b>有氧与休息</b><p>工作间隙快走，休息日也可以选体感游戏。状态允许再逐步靠近每周 150 分钟中等强度活动。记录的有氧总时长不等于达标时长。</p></div>
     ${hint('出现疼痛、眩晕或明显异常不适就停下。持续不适请咨询专业人士。','info','sand')}
     ${button('查看力量动作','preview','','primary block')}`);
-}
-function exercisePreview(){
-  const plan=DayCoach.plan(db,dateNow);
-  openSheet('力量训练清单',
-    hint('可在「我的」调整器械。进入训练日，点开力量日程即可逐组打卡。','dumbbell','lilac')+
-    plan.map(e=>`<div class="reading"><div class="flex"><b>${C.descriptions[e.id][0]}</b>${tag(e.sets.length+' 组 × '+e.goal+' '+e.unit,'mint')}</div>${poseArt(e.id)}<p>${C.descriptions[e.id][1]}</p></div>`).join('')+
-    button('设置跟练','coachSettings','','secondary block'));
 }
 Object.assign(actions,{
   newTask:()=>templateEditor(null,false),newRoutine:()=>templateEditor(null,true),
@@ -119,8 +113,10 @@ Object.assign(actions,{
   removeRule(id,from){confirmAction('移除这项日程？','从选定日期起停止安排，已保存的打卡会保留。',()=>{
     commit(d=>C.revise(d,id,from,null),{close:'all',message:'已移除日程',undo:true});
   },'移除',true);},
-  profile:profileSheet,food:foodGuide,guide:trainingGuide,preview:exercisePreview,
-  quickSport(){openSheet('记录运动',row('walk','快走','时长、配速和心率','quickLog','walk')+
+  profile:profileSheet,food:foodGuide,guide:trainingGuide,
+  quickSport(){openSheet('记录运动',(day===dateNow?row('play','临时练','挑选动作，带入上次的训练数据','catalog'):'')+
+    row('note','补记单个动作','实际完成的组数、次数或负重','logPicker',day,'lilac')+
+    row('walk','快走','时长、配速和心率','quickLog','walk')+
     row('heart','其他有氧','骑车、跑步或体感游戏等','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
   quickLog(type){
     if(!canLog())return;

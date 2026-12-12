@@ -94,7 +94,7 @@ function openSheet(title,markup,onSubmit=null,style='') {
   panel.setAttribute('role','dialog');
   panel.setAttribute('aria-modal','true');
   panel.setAttribute('aria-label',title);
-  panel.innerHTML=`<div class="handle"></div><header class="sheet-top"><h2>${esc(title)}</h2>${closeIcon()}</header>
+  panel.innerHTML=`<div class="handle"></div><header class="sheet-top"><h2 tabindex="-1">${esc(title)}</h2>${closeIcon()}</header>
     <form class="sheet-form"><div class="body">${markup}</div></form>`;
   const focus=document.activeElement;
   layer.appendChild(panel); layer.classList.add('visible');
@@ -108,7 +108,7 @@ function openSheet(title,markup,onSubmit=null,style='') {
     }
   });
   sheets.push({el:panel,form,focus});
-  $('.sheet-top button',panel).focus({preventScroll:true});
+  $('.sheet-top h2',panel).focus({preventScroll:true});
   return form;
 }
 function closeSheet() {

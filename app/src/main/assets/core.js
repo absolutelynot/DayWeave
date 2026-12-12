@@ -114,7 +114,17 @@
   }
   function writeEntry(db,day,id,value) {
     const d = ensureDay(db, day);
-    if (value) d.entries[id] = value;
+    if (value) {
+      const cleared=db.settings.strength?.cleared;
+      const prev=d.entries[id];
+      // A new report on the same date must override an earlier recovery acknowledgement.
+      if(cleared)for(const ex of value.workout||[]){
+        const prior=prev?.workout?.find(e=>e.id===ex.id);
+        const pain=(r,item)=>item?.feedback==='pain'||(r?.feel==='pain'&&item?.sets.some(s=>s.done));
+        if(cleared[ex.id]===day&&pain(value,ex)&&!pain(prev,prior))delete cleared[ex.id];
+      }
+      d.entries[id] = value;
+    }
     else delete d.entries[id];
   }
   function recordDays(db,through = '2199-12-31') {
@@ -174,7 +184,7 @@
   }
   function needsRecovery(db,day) {
     const prev = dayData(db,shift(day,-1));
-    return wasStrength(prev) || Object.values(prev.entries||{}).some(e => e.feel === 'pain');
+    return wasStrength(prev) || Object.values(prev.entries||{}).some(e => e.feel === 'pain'||(e.workout||[]).some(ex=>ex.feedback==='pain'));
   }
   function walkTarget(db,day) {
     const test = baseline(db,day);
@@ -215,7 +225,7 @@
         type = 'rest'; title='主动恢复'; hint='昨天练过力量，今天休息或散步';
       }
       if (type === 'walk') hint = walkTarget(db,day)+' 分钟'+(hint?' · '+hint:'');
-      if (type === 'gym') hint = (db.settings.dumbbell ? '哑铃与自重' : '自重练习')+' · 约 30 分钟';
+      if (type === 'gym') hint = (db.settings.dumbbell ? '哑铃与自重' : '自重练习')+' · 点开查看今日跟练';
       if (type === 'aerobic') hint = (r.minutes||20)+' 分钟'+(hint?' · '+hint:'');
       if (e.title) {
         type=e.kind; title=e.title; hint=e.hint||hint;
@@ -250,20 +260,9 @@
     return Array.from(times).sort();
   }
 
-  const descriptions = {
-    pull:['正握引体向上','先确认单杠牢固。肩胛下沉，不蹬腿；做不到标准动作可用脚辅助，或跳过。'],
-    row:['单臂哑铃划船','一手扶稳，躯干保持稳定。手肘向髋部拉，两侧各做一组再勾选。'],
-    prone:['俯卧 W 提拉','俯卧，双臂呈 W 形，轻收肩胛。额头朝下，不抬头、不弓腰。'],
-    push:['标准俯卧撑','收紧腹部，胸口和髋部一起升降。动作变形时改成扶稳桌面的上斜俯卧撑。'],
-    incline:['上斜俯卧撑','手撑牢固台面或墙面，身体成直线。量力控制角度。'],
-    squat:['徒手深蹲','全脚掌贴地，膝盖朝向脚尖，在舒服的幅度内起落。'],
-    bridge:['双腿臀桥','双脚踩稳，脚跟靠近臀部。轻收腹，抬髋时保持骨盆水平，不靠腰后仰。腿后侧抽紧就停。'],
-    lateral:['轻哑铃侧平举','从很轻的重量开始，屈肘微提，手臂不超过肩高，避免耸肩。'],
-    plank:['短组平板支撑','肘在肩下，保持呼吸和腰背稳定。腰累、塌腰或不适就提前结束，也可改成跪姿。']
-  };
+  const descriptions = (typeof module==='undefined'?root.DayMoves:require('./moves.js')).descriptions;
   function exercise(db,day) {
     const t=baseline(db,day);
-    const week=trainingWeek(db,day);
     const result=[];
     function add(id,n,goal,unit='次') {
       result.push({id,unit,goal,sets:Array.from({length:n},()=>({done:false,reps:goal}))});
@@ -277,27 +276,6 @@
     if(t.bridgeL!==0 && t.bridgeR!==0) add('bridge',2,t.unstable?6:8);
     if (db.settings.dumbbell) add('lateral',2,8);
     if(t.plank!==0) add('plank',2,bound(Math.floor((t.plank==null?45:t.plank)/3),1,t.backTired?20:30),'秒');
-    // Never add load automatically. One small progression requires explicit "easy" feedback.
-    if (week>2) {
-      const previous = Object.keys(db.days).filter(d => d<day && (!t.strengthDate || d>=t.strengthDate)).sort().reverse()
-        .flatMap(d=>Object.values(entries(db,d))).find(e=>e.kind==='gym' && e.status==='done' && e.workout);
-      if (previous && ['easy','fine'].includes(previous.feel)) {
-        let advanced=false;
-        for(const ex of result) {
-          if(!['row','prone','push','incline','squat'].includes(ex.id)) continue;
-          const old=previous.workout.find(e=>e.id===ex.id);
-          if(!old || old.unit!==ex.unit || !old.sets.every(s=>s.done && s.reps>=ex.goal)) continue;
-          const cap = Math.min(ex.goal+3,12);
-          const previousMin=Math.min(...old.sets.map(s=>s.reps));
-          ex.goal=Math.min(cap,previousMin);
-          if(!advanced && previous.feel==='easy' && ex.goal<cap &&
-                previous.workout.every(m=>m.sets.every(s=>s.done))) {
-            ex.goal++; advanced=true;
-          }
-          ex.sets.forEach(s=>{s.reps=ex.goal;});
-        }
-      }
-    }
     return result;
   }
   function workoutCount(workout) {
@@ -318,12 +296,16 @@
       const d=dayData(db,day);
       if(summary.done || d.measure || d.test || d.memo) days++;
       if (d.test && d.test.walkMinutes) minutes+=d.test.walkMinutes;
+      let hasQuick=false,hasSession=false;
       for(const t of list) {
         if(t.status!=='done') continue;
         if(t.type==='meal') mealsDone++;
         if(['walk','aerobic'].includes(t.type)) minutes+=t.entry.minutes||0;
-        if(t.type==='gym') gym++;
+        if(t.type==='gym') {
+          if(t.entry.singleLog)hasQuick=true;else {gym++;hasSession=true;}
+        }
       }
+      if(hasQuick&&!hasSession)gym++;
     }
     return {done,total,mealsDone,minutes,gym,days};
   }

@@ -104,8 +104,9 @@ function planView(){
     </section>
     ${sub('本周运动',linkBtn('训练建议','guide'))}
     <div class="card sports"><div class="sport-strip">${schedule}</div><p class="caption">每格显示主要活动，点日期查看当天全部安排。</p></div>
-    <div class="card compact guide-links">${row('bowl','外卖怎么选','按菜系选组合，保留主食和蔬菜','food','','apricot')}
-      ${row('dumbbell','力量训练清单',C.exercise(db,dateNow).length+' 个动作 · 图解与组数','preview','','lilac')}
+    ${strengthOverview()}
+    <div class="card compact guide-links">${weightSchedule()}
+      ${row('bowl','外卖怎么选','按菜系选组合，保留主食和蔬菜','food','','apricot')}
       ${row('timer','跟练设置','组数、次数或时长、休息与倒计时提醒','coachSettings')}</div>
     ${sub('重复日程',linkBtn('添加','newRoutine'))}
     <div class="card compact routine-list">${rules.map(r=>button(taskBadge(r,20)+
@@ -164,6 +165,7 @@ function recordsView() {
       ${row('scan','Fitdays 报告',days.find(d=>db.days[d].measure && db.days[d].measure.report)?'最近一次 · '+days.find(d=>db.days[d].measure && db.days[d].measure.report):'从报告图导入体重和身体成分','reportList','','blue')}
       ${row('photos','照片与对比','同角度并排或滑动查看','album')}
       ${row('target','体能测试',days.find(d=>db.days[d].test)?'最近一次 · '+days.find(d=>db.days[d].test):'记录力量、快走和动作反馈','tests','','lilac')}</div>
+    ${progressSection()}
     ${sub('打卡历史',linkBtn('按日期查看','calendar'))}
     <div class="card compact">${days.slice(0,10).map(historicRow).join('') ||
       empty('calendar','从第一次打卡开始','完成日程或添加测量后，就能在这里回看。')}</div>
@@ -178,6 +180,7 @@ function meView() {
     ${sub('日程与训练')}
     <div class="card compact">
     ${row('target','目标与器械',equipment,'profile')}
+    ${row('dumbbell','哑铃配重与进阶',(P.auto(db)?'自动调节已开启':'自动调节已关闭')+' · 档位与计算','equipment','','lilac')}
     ${row('timer','跟练设置','训练量、组间休息、声音与振动','coachSettings')}
     ${row('bell','日程提醒',s.notifications?(native && !native.notificationsAllowed()?'请打开系统通知权限':'已开启'):'未开启','notices','','sand')}
     ${row('scale','身体参考值',db.reference?'单独保存，不计入趋势':'可选，填写以前的测量结果','reference','','blue')}

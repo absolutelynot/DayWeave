@@ -9,32 +9,44 @@ function workoutBody(exercises) {
     const complete=ex.sets.every(s=>s.done);
     return `<section class="exercise ${complete?'complete':''}">
       <div class="flex"><b><em>${String(i+1).padStart(2,'0')}</em>${name}</b>
-        ${button(I('info',18),'helpEx',ex.id,'inline','','查看'+name+'动作要点')}</div>
+        ${button(I('chart',18),'progressFor',ex.id,'inline','','查看'+name+'进步')}</div>
+      ${muscleTags(ex.id)}
+      ${cueLine(ex)}
       ${button(poseArt(ex.id),'helpEx',ex.id,'pose-link','','打开'+name+'图解')}
       <p>${esc(help)}</p>
+      <div class="ex-dose">${button(I('edit',15)+' 本次设置','editOnce',i,'inline')}
+        <span>${ex.sets.length} 组 · 休息 ${ex.rest??coach.settings(db).rest} 秒</span></div>
+      ${Moves.get(ex.id).db?`<div class="load-note">${ex.sets.some(s=>s.kg==null)?'单只重量未填，可点本次设置批量填写':'下方为单只含杆重量'}</div>`:''}
       <div class="sets">${ex.sets.map((s,j)=>`<div class="set ${s.done?'checked':''}">
         ${button(`<span class="set-circle">${s.done?I('check',15,2.6):j+1}</span><b>${s.reps} ${ex.unit}${s.kg?' · '+s.kg+' kg':''}</b>`,'set',i,'set-main',j,(s.done?'撤销':'完成')+name+'第'+(j+1)+'组')}
         ${button(I('edit',16),'setOptions',i,'set-edit',j,'改次数与负重')}</div>`).join('')}</div>
+      <div class="ex-feeling">这个动作感觉如何？</div>
+      ${feedbackButtons(ex,i)}
       </section>`;
   }).join('');
 }
 function gymSheet(t) {
   const e=t.entry;
-  const workout=C.clone(e.workout||DayCoach.plan(db,day));
+  const workout=C.clone(e.workout||t.initial||DayCoach.plan(db,day));
   const form=openSheet(t.title,`
     <div class="training-progress"><div class="flex"><span id="work-count"></span><div id="timer"></div></div>
       <div class="progress"><i id="work-bar"></i></div></div>
     <div class="coach-start" id="coach-start"></div>
-    ${hint('先热身 5–10 分钟。跟练会逐组提示，也可以点组数手动打卡。点铅笔改次数和重量，动作不稳就停。','dumbbell','lilac')}
+    <div id="live-targets"></div>
+    ${t.status==='done'||e.singleLog?'':button(I('plus',16)+' 增减动作与排序','sessionList','','inline block')}
+    ${hint(e.adHoc?'按实做记录生成，点「本次设置」修改组数、时间或单只重量。热身后开始，动作不稳就停。':
+      '先热身 5–10 分钟。跟练会逐组提示，也可以点组数手动打卡。点铅笔改次数和重量，动作不稳就停。','dumbbell','lilac')}
+    <div id="paused-moves"></div>
     <div id="exercises"></div>
     <div class="control"><span>训练感受</span>${chips('feel',feelings,e.feel||'')}</div>
     ${area('note','训练笔记（选填）',e.note,'哪些动作还需要调整？')}
-    ${taskFoot(t,'结束并记录')}`,f=>{
+    <div id="gym-foot">${taskFoot(t,'结束并记录')}</div>`,f=>{
        const n=C.workoutCount(workout);
        if(!n.done)throw new Error('先勾选完成的组，休息日可以跳过');
        const feel=textValue(f,'feel');
        const finish=()=>{
-         if(record(t,{status:'done',workout,feel,note:textValue(f,'note'),timerEnd:undefined,timerLeft:undefined,guide:undefined},
+         const task=currentSheet().session.t;
+         if(record(task,{status:'done',workout,feel,note:textValue(f,'note'),timerEnd:undefined,timerLeft:undefined,guide:undefined},
            {close:'all',message:'已记录 '+n.done+' 组训练',undo:true}))cancelCues();
        };
        if(n.done<n.total)confirmAction('完成本次训练？','已完成 '+n.done+' / '+n.total+' 组，按实际完成量保存即可。',finish,'保存实际组数');
@@ -70,17 +82,24 @@ function redrawWorkout(){
   const {workout,form}=currentSheet().session;
   const n=C.workoutCount(workout);
   const session=currentSheet().session;
-  $('#coach-start',form).innerHTML=(day===dateNow && session.t.status!=='done' ?
+  $('#coach-start',form).innerHTML=(day===dateNow && session.t.status!=='done' && n.total?
     button(I('play',19)+(session.guide || n.done?'继续跟练':'开始跟练'),'startGuide','','primary grow'):'')+
     (session.t.status!=='done'?button(I('adjust',18)+' 跟练设置','coachSettings','','secondary grow'):'');
-  $('#exercises',form).innerHTML=workoutBody(workout);
+  const t=session.t;
+  $('#live-targets',form).innerHTML=t.status==='done'?'':`<div class="flex targets-caption"><b>本次目标</b><span>点动作修改</span></div>`+
+    workout.map((ex,i)=>button(`<span>${Moves.get(ex.id).name}</span><b>${esc(lineOf(ex))}</b>${I('edit',14)}`,'editOnce',i,'live-target')).join('');
+  const paused=t.status==='done'||t.entry.adHoc?[]:P.suggest(db,day,coach.settings(db))
+    .filter(p=>p.blocked&&!workout.some(ex=>ex.id===p.id));
+  $('#paused-moves',form).innerHTML=paused.map(p=>row('wind',Moves.get(p.id).name+' · 暂缓',p.reason,'reviewPain',p.id,'sand')).join('');
+  $('#exercises',form).innerHTML=workoutBody(workout)||hint('没有可练的动作，可用上方「增减动作与排序」挑选，或跳过今天的训练。','wind');
+  $('#gym-foot',form).innerHTML=taskFoot(t,'结束并记录');
   $('#work-count',form).textContent=n.done+' / '+n.total+' 组';
-  $('#work-bar',form).style.width=n.done*100/n.total+'%';
+  $('#work-bar',form).style.width=(n.total?n.done*100/n.total:0)+'%';
   drawTimer();
 }
 function saveSession() {
   const s=currentSheet().session;
-  const success=record(s.t,{workout:s.workout,status:s.t.status==='done'?'done':'open',
+  const success=record(s.t,{title:s.t.title,workout:s.workout,status:s.t.status==='done'?'done':'open',
      timerEnd:s.timerEnd, timerLeft:s.timerLeft,guide:s.guide||undefined,
      note:textValue(s.form,'note'), feel:textValue(s.form,'feel')},{render:true});
   if(success) {
@@ -90,11 +109,6 @@ function saveSession() {
   return success;
 }
 Object.assign(actions,{
-  helpEx(id){
-    const [title,help]=C.descriptions[id];
-    openSheet(title,poseArt(id,true)+hint(esc(help),'dumbbell','lilac')+
-      '<p class="intro">动作全程保持呼吸。以不痛、可控、能保持姿势为准，有余力就停。需要现场纠正时请找专业人士。</p>'+button('知道了','back','','primary block'));
-  },
   set(i,j) {
     const s=currentSheet().session;
     const set=s.workout[i].sets[j];
@@ -109,19 +123,22 @@ Object.assign(actions,{
   },
   setOptions(i,j){
     const session=currentSheet().session, ex=session.workout[i], set=ex.sets[j];
-    const specs={reps:['实际完成',ex.unit,1,3600],kg:['负重（选填）','kg',0,300]};
+    const specs={reps:['实际完成',ex.unit,1,3600],kg:loadSpec(ex.id)};
     openSheet(C.descriptions[ex.id][0]+' · 第 '+(Number(j)+1)+' 组',
       numeric('reps',specs.reps,set.reps,'1')+numeric('kg',specs.kg,set.kg)+
+      weightChips(ex)+toggle('others','同步到后续未完成的组',false)+
       toggle('done','这组已完成',set.done)+submit('保存这一组'),form=>{
         const fields=readNumbers(form,specs);
         if(!fields.reps)throw new Error('请填写次数或秒数');
         const done=checked(form,'done');
+        const old=C.clone(ex.sets);
+        if(checked(form,'others'))ex.sets.forEach((s,k)=>{if(k>Number(j)&&!s.done)ex.sets[k]={...fields,done:false};});
         session.guide=null;ex.sets[j]={...fields,done};closeSheet();
         if(done && !set.done && day===dateNow && C.workoutCount(session.workout).done<C.workoutCount(session.workout).total){
           const sec=ex.rest??DayCoach.settings(db).rest;
           session.timerEnd=sec?Date.now()+sec*1000:undefined;session.timerLeft=undefined;
         }
-        if(!saveSession())ex.sets[j]=set;else armManual(session);
+        if(!saveSession())ex.sets=old;else armManual(session);
       });
   },
   restTimer(action){

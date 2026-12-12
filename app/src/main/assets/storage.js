@@ -47,7 +47,7 @@
   }
   function validateEntry(e) {
     fields(e,['kind','title','hint','time','slot','status','note','choice','foods','minutes','hr','pace','feel',
-      'workout','updated','timerEnd','timerLeft','guide','activity']);
+      'workout','updated','timerEnd','timerLeft','guide','activity','singleLog','adHoc']);
     ok(C.has(C.types,e.kind) && str(e.title,36) && e.title.trim() && str(e.hint,256) && C.validTime(e.time));
     ok(['open','done','skip'].includes(e.status));
     opt(e,'slot',v=>['','main','breakfast','snack'].includes(v));
@@ -55,6 +55,8 @@
     opt(e,'foods',v=>Array.isArray(v)&&v.length<=5&&v.every(s=>str(s,12)));
     opt(e,'updated',C.validTime);
     opt(e,'feel',v=>['easy','fine','hard','pain',''].includes(v));
+    opt(e,'singleLog',v=>flag(v)&&e.kind==='gym'&&Array.isArray(e.workout)&&e.workout.length===1);
+    opt(e,'adHoc',v=>flag(v)&&e.kind==='gym'&&Array.isArray(e.workout));
     opt(e,'minutes',v=>Number.isInteger(v)&&num(v,1,1440));
     opt(e,'hr',v=>Number.isInteger(v)&&num(v,25,260));
     opt(e,'pace',C.validPace);
@@ -69,17 +71,24 @@
          Number.isInteger(a.end) && num(a.end,0,9999999999999) && flag(a.paused) && a.paused===(a.end===0));
     }
     if (e.workout !== undefined) {
-      ok(e.kind==='gym' && Array.isArray(e.workout) && num(e.workout.length,1,20));
+      ok(e.kind==='gym' && Array.isArray(e.workout) && num(e.workout.length,1,24));
+      ok(new Set(e.workout.map(ex=>ex.id)).size===e.workout.length);
       for (const ex of e.workout) {
-        fields(ex,['id','goal','unit','sets','rest']);
+        fields(ex,['id','goal','unit','sets','rest','targets','targetKg','reason','feedback','change']);
         ok(C.has(C.descriptions,ex.id) && ['次','次/侧','秒','秒/侧'].includes(ex.unit) && num(ex.goal,1,3600));
         opt(ex,'rest',v=>Number.isInteger(v)&&num(v,0,900));
         ok(Array.isArray(ex.sets) && num(ex.sets.length,1,12));
+        opt(ex,'feedback',v=>['easy','fine','hard','form','pain',''].includes(v));
+        opt(ex,'reason',v=>str(v,180));
+        opt(ex,'change',v=>['start','fixed','hold','ease','set','rep','load'].includes(v));
+        opt(ex,'targets',a=>Array.isArray(a)&&a.length===ex.sets.length&&a.every(v=>Number.isInteger(v)&&num(v,1,3600)));
+        opt(ex,'targetKg',v=>num(v,0,300));
         for (const s of ex.sets) {
           fields(s,['done','reps','kg','skip']);
           ok(flag(s.done) && Number.isInteger(s.reps) && num(s.reps,1,3600));
           opt(s,'kg',v=>num(v,0,300));
           opt(s,'skip',flag);
+          ok(!(s.skip&&s.done));
         }
       }
     }
@@ -100,7 +109,9 @@
     ok(C.isObject(cfg.custom));
     for(const [name,p] of Object.entries(cfg.custom)) {
       ok(C.has(C.descriptions,name));
-      fields(p,['sets','mode','goal','kg','rest']);
+      fields(p,['sets','mode','goal','kg','rest','fixed','since']);
+      opt(p,'fixed',flag);
+      opt(p,'since',C.validDate);
       opt(p,'sets',v=>Number.isInteger(v)&&num(v,1,12));
       opt(p,'mode',v=>['time','count'].includes(v));
       opt(p,'goal',v=>Number.isInteger(v)&&num(v,1,3600));
@@ -108,11 +119,28 @@
       opt(p,'rest',v=>Number.isInteger(v)&&num(v,0,900));
     }
   }
+  function validateStrength(s) {
+    fields(s,['auto','kit','total','eta','weights','handle','plates','lists','cleared']);
+    opt(s,'auto',flag);opt(s,'kit',v=>str(v,50));opt(s,'eta',C.validDate);
+    opt(s,'total',v=>num(v,.1,1000));opt(s,'handle',v=>num(v,.01,50));
+    opt(s,'plates',v=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isInteger(n)&&num(n,0,32)));
+    opt(s,'weights',a=>Array.isArray(a)&&a.length<=100&&a.every((v,i)=>num(v,.01,300)&&(!i||v>a[i-1])));
+    if(s.lists!==undefined){
+      fields(s.lists,['a','b','home','extra']);
+      for(const list of Object.values(s.lists)){
+        ok(Array.isArray(list)&&list.length>=1&&list.length<=16&&list.every(id=>C.has(C.descriptions,id))&&new Set(list).size===list.length);
+      }
+    }
+    if(s.cleared!==undefined){
+      fields(s.cleared,Object.keys(C.descriptions));ok(Object.values(s.cleared).every(C.validDate));
+    }
+  }
   function validate(db) {
     fields(db,['format','version','settings','routines','days','reference']);
     ok(['dayweave','dayweave-plan'].includes(db.format) && db.version===1,'版本不支持，请选择日循的计划或备份文件');
     const s = db.settings;
-    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach']);
+    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength']);
+    if(s.strength!==undefined)validateStrength(s.strength);
     if(s.coach!==undefined) validateCoach(s.coach);
     ok(C.validDate(s.start) && str(s.goal,48) && s.goal.trim());
     for (const k of ['bar','dumbbell','extraGym','notifications']) ok(flag(s[k]));
@@ -182,6 +210,8 @@
       }
       if(current.reference) next.reference=C.clone(current.reference);
       if(current.settings.coach) next.settings.coach=C.clone(current.settings.coach);
+      if(current.settings.strength)next.settings.strength={...(next.settings.strength||{}),...C.clone(current.settings.strength)};
+      if(current.settings.dumbbell)next.settings.dumbbell=true;
       for(const r of current.routines) {
         if(r.id.startsWith('r') && !incoming.routines.some(x=>x.id===r.id))
           next.routines.push(C.clone(r));

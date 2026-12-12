@@ -114,16 +114,20 @@ test('only completed consecutive easy walks increase duration, challenging walks
   assert.equal(C.stats(d,date,day(9)).minutes,84);
 });
 
-test('strength increases one exercise at a time only after a full easy workout',()=>{
+test('a single good day is held and repeated success promotes at most two exercises',()=>{
+  const K=require('../app/src/main/assets/coachlogic.js');
   const d=fresh();
   const workout=C.exercise(d,day(12));
   for(const ex of workout)for(const set of ex.sets)set.done=true;
   entry(d,day(12),'strength',{workout,feel:'easy'});
-  const increased=C.exercise(d,day(15));
-  assert.equal(increased.filter((ex,i)=>ex.goal!==workout[i].goal).length,1);
+  const next=K.plan(d,day(15));
+  assert.ok(next.every((ex,i)=>ex.goal===workout[i].goal));
+  entry(d,day(15),'strength',{workout:C.clone(workout),feel:'easy'});
+  const increased=K.plan(d,day(19));
+  assert.equal(increased.filter((ex,i)=>ex.goal!==workout[i].goal).length,2);
   assert.equal(C.workoutCount(increased).done,0);
   workout[0].sets[1].done=false;
-  assert.equal(C.exercise(d,day(15))[0].goal,workout[0].goal);
+  assert.equal(K.plan(d,day(19))[0].goal,workout[0].goal);
   assert.equal(C.needsRecovery(d,day(13)),true);
   assert.equal(C.stats(d,date,day(14)).gym,1);
   S.validate(d);

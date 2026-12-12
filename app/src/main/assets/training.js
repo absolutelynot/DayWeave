@@ -10,25 +10,30 @@ function cancelCues() {
 }
 function doseEditor(ex,p={}) {
   const k=ex.id, unit=coach.perSide(ex)?' / 侧':'';
-  const isTimed=p.mode?p.mode==='time':coach.timed(ex);
-  const goal=p.goal??ex.goal;
+  const fixed=p.fixed??(p.goal!=null||p.sets!=null||p.kg!=null);
+  const isTimed=fixed&&p.mode?p.mode==='time':coach.timed(ex);
+  const goal=fixed?p.goal??ex.goal:ex.goal,sets=fixed?p.sets||ex.sets.length:ex.sets.length;
   return `<details class="dose" data-ex="${k}"><summary>${C.descriptions[k][0]}
-    <small>${p.sets||ex.sets.length} × ${goal} ${isTimed?'秒':'次'}${unit}</small></summary>
+    <small>${sets} × ${goal} ${isTimed?'秒':'次'}${unit}</small></summary>
     ${poseArt(k)}
     ${chips('mode_'+k,[['count','按次数'],['time','按时间']],isTimed?'time':'count')}
     <div class="two">
-      ${numeric('sets_'+k,['组数','组',1,12],p.sets||ex.sets.length,'1')}
+      ${numeric('sets_'+k,['组数','组',1,12],sets,'1')}
       <div class="dose-goal">${numeric('goal_'+k,['每组',(isTimed?'秒':'次')+unit,1,3600],goal,'1')}</div>
       ${numeric('rest_'+k,['单独休息','秒',0,900],p.rest,'1')}
-      ${numeric('kg_'+k,['单件负重','kg',0,300],p.kg)}
+      ${numeric('kg_'+k,loadSpec(k),fixed?p.kg??P.uniformWeight(ex):P.uniformWeight(ex))}
     </div>
-    <p class="caption">休息留空沿用全局设置。单侧动作的目标按每侧计算。</p>
+    ${toggle('fixed_'+k,'锁定目标',fixed,'关闭后，当前目标可根据之后的记录自动调整')}
+    <p class="caption">休息留空沿用全局设置。单侧动作按每侧计算，配重按单只计算。</p>
   </details>`;
 }
 function settingsCoach() {
   const session=currentSheet() && currentSheet().session;
-  const base=C.exercise(db,session?day:dateNow);
+  const parent=currentSheet()?.viewPlan;
+  const target=session?day:parent?.d||nextTraining();
   const cfg=coach.settings(db);
+  const ids=parent?P.template(db,target,parent.key):Moves.ids.filter(id=>P.canUse(db,id)||cfg.custom[id]);
+  const base=session?session.workout:coach.plan(db,target,null,parent?.key,ids);
   const form=openSheet('跟练设置',`
     <div class="two">${numeric('rest',['组间休息','秒',0,900],cfg.rest,'1')+numeric('prep',['开始前准备','秒',0,30],cfg.prep,'1')}</div>
     <div class="quick-times">${[30,60,90,120,180].map(n=>button(n+' 秒','quickRest',n,'quick-seconds')).join('')}</div>
@@ -38,23 +43,32 @@ function settingsCoach() {
     ${button(I('sound',17)+' 试听提示','soundCheck','','inline')}
     ${hint('组间休息剩 10 秒时提示，最后 3 秒逐秒提示。跟练时屏幕保持常亮，请让应用停留在前台。','timer')}
     <h3>每个动作怎么练</h3>
-    <p class="caption">展开修改组数、每组次数或秒数。自定目标优先于自动建议，已完成的组保留原数据。</p>
+    <p class="caption">这里会影响以后同一动作。只想改今天，回清单点「本次设置」。锁定后保持目标，已完成的组保留原数据。</p>
     ${base.map(ex=>doseEditor(ex,cfg.custom[ex.id])).join('')}
     <div class="bottom-actions sticky-actions">${button('恢复建议','defaultTraining','','secondary')}
       <button type="submit" class="primary grow">保存设置</button></div>`,f=>{
        const config={rest:Number(textValue(f,'rest')),prep:Number(textValue(f,'prep')),
          auto:checked(f,'auto'),sound:checked(f,'sound'),vibrate:checked(f,'vibrate'),custom:C.clone(cfg.custom)};
        for(const ex of base){
-         const id=ex.id,p={},before=cfg.custom[id]||{};
+         const id=ex.id,before=cfg.custom[id]||{},p={...before};
          const sets=Number(textValue(f,'sets_'+id)), goal=Number(textValue(f,'goal_'+id));
          const mode=textValue(f,'mode_'+id);
          if(!sets||!goal)throw new Error('请检查'+C.descriptions[id][0]+'的组数和目标');
-         if(sets!==ex.sets.length||before.sets)p.sets=sets;
-         if(goal!==ex.goal || before.goal || mode!==(coach.timed(ex)?'time':'count')){
-           p.mode=mode;p.goal=goal;
+         const kg=textValue(f,'kg_'+id);
+         const fixed=checked(f,'fixed_'+id);
+         const pin=before.fixed??(before.goal!=null||before.sets!=null||before.kg!=null);
+         const startKg=pin?before.kg??P.uniformWeight(ex):P.uniformWeight(ex);
+         const changed=sets!==(pin&&before.sets||ex.sets.length)||goal!==(pin&&before.goal||ex.goal)||
+           mode!==(pin&&before.mode||(coach.timed(ex)?'time':'count'))||kg!==String(startKg??'');
+         if(changed||fixed!==pin){
+           p.fixed=fixed;
+           if(changed||fixed){
+             Object.assign(p,{sets,goal,mode,since:dateNow});
+             if(kg!=='')p.kg=Number(kg);else delete p.kg;
+           }else delete p.since;
          }
-         for(const k of ['kg','rest'])if(textValue(f,k+'_'+id)!=='')p[k]=Number(textValue(f,k+'_'+id));
-         config.custom[id]=p;
+         if(textValue(f,'rest_'+id)!=='')p.rest=Number(textValue(f,'rest_'+id));else delete p.rest;
+         if(Object.keys(p).length)config.custom[id]=p;else delete config.custom[id];
        }
        applyCoachConfig(config,session);
     });
@@ -75,7 +89,18 @@ function settingsCoach() {
 function applyCoachConfig(config,s) {
   const nextDb=C.clone(db);
   nextDb.settings.coach=config;
-  const nextPlan=s?coach.plan(nextDb,day,s.workout):null;
+  const nextPlan=s?coach.plan(nextDb,day,s.workout,s.t.entry.adHoc?'quick':undefined):null;
+  if(s&&nextPlan.length===0&&s.t.entry.workout)throw new Error('本次动作都已暂缓，请先返回清单');
+  if(s){
+    const before=coach.settings(db);
+    for(const [i,e] of nextPlan.entries()){
+      const old=s.workout.find(x=>x.id===e.id);
+      if(old&&JSON.stringify(before.custom[e.id])===JSON.stringify(config.custom[e.id])){
+        nextPlan[i]=C.clone(old);
+        if(before.rest!==config.rest&&config.custom[e.id]?.rest==null)nextPlan[i].rest=config.rest;
+      }
+    }
+  }
   const ok=commit(d=>{
     d.settings.coach=config;
     if(s && s.t.entry.workout) {
@@ -89,8 +114,8 @@ function applyCoachConfig(config,s) {
     cancelCues();s.timerEnd=undefined;s.timerLeft=undefined;s.guide=null;
     s.workout.splice(0,s.workout.length,...nextPlan);s.t=currentTask(s.t.id)||s.t;
     $('#timer',s.form).innerHTML='';redrawWorkout();
-  } else if(currentSheet() && currentSheet().el.getAttribute('aria-label')==='力量训练清单') {
-    closeSheet();exercisePreview();
+  } else if(currentSheet()?.viewPlan) {
+    const {d,key}=currentSheet().viewPlan;closeSheet();exercisePreview(d,key);
   }
 }
 
@@ -103,6 +128,8 @@ function stashGuide(s,replace=true) {
 }
 function startGuide() {
   const s=currentSheet().session;
+  if(!s.workout.length)return toast('先选择练习动作');
+  if(textValue(s.form,'feel')==='pain')return toast('已记录不适，请停止本次练习');
   const now=Date.now(), cfg=coach.settings(db);
   if(day!==dateNow) {toast('跟练仅用于今天，补记可直接勾选组数');return;}
   const upcoming=coach.nextSet(s.workout);
@@ -117,6 +144,11 @@ function startGuide() {
   if(!stashGuide(s))return;
   const form=openSheet('今日跟练','<div id="guide-screen"></div>',null,'coach-sheet');
   const view=currentSheet();view.training=s;
+  form.addEventListener('input',event=>{
+    const field=event.target;
+    if(field.name==='resultNote')s.form.elements.note.value=field.value;
+    if(field.name==='resultFeeling')s.form.elements.feel.value=field.value;
+  });
   if(signals)signals.awake(true);
   view.onClose=()=>{
     if(signals)signals.awake(false);
@@ -140,10 +172,19 @@ function drawGuide(view) {
   if(finished){
     if(signals)signals.awake(false);
     content.innerHTML=`<div class="finish-mark">${I('check',32,2.5)}</div><h2>已完成 ${n.done} / ${n.total} 组</h2>
-      <p class="caption">先放松一下，再记录这一练的感受。</p>
+      <p class="caption">核对实际完成量。单项感受会优先用于调整下次目标。</p>
+      <div class="finish-moves">${s.workout.map((item,i)=>{
+        const done=item.sets.filter(x=>x.done);
+        return !done.length?'':`<div class="finish-move"><b>${Moves.get(item.id).name}</b>
+          <span>${esc(P.setsText(done,item.unit))}</span>
+          <div data-feedback="${i}">${feedbackButtons(item,i)}</div></div>`;
+      }).join('')}</div>
+      <h3>整体感受</h3>
       <div class="control">${chips('resultFeeling',feelings,textValue(s.form,'feel')||'')}</div>
       ${area('resultNote','这次感觉如何？',textValue(s.form,'note'),'记录动作或负重的感受')}
-      ${button(n.done?'完成打卡':'返回清单',n.done?'finishGuide':'back','','primary block')}`;
+      ${button(n.done?'完成打卡':'返回清单',n.done?'finishGuide':'back','','primary block')}
+      ${n.done?button('返回清单修正次数或重量','back','','inline block'):''}`;
+    view.form.scrollTop=0;
     return;
   }
   const timed=coach.timed(ex), working=g.phase==='work';
@@ -154,7 +195,8 @@ function drawGuide(view) {
   content.innerHTML=`<div class="guide-phase ${style}">
     <div class="flex">${tag(g.paused?'已暂停':phase,rest?'sand':'mint')}<span>完成 ${n.done} / ${n.total} 组</span></div>
     <h2>${rest?'下一组 · ':''}${name}</h2>
-    <p>第 ${g.j+1} / ${ex.sets.length} 组 · ${count}${side}${set.kg?' · '+set.kg+' kg':''}</p>
+    <p>第 ${g.j+1} / ${ex.sets.length} 组 · ${count}${side}${set.kg?' · '+(Moves.get(ex.id).db?'单只 ':'')+set.kg+' kg':''}</p>
+    <div class="guide-detail">${muscleTags(ex.id)}${button(I('edit',15)+' 改本组','guideEdit','','inline')}</div>
     ${poseArt(ex.id,true)}
     <div class="guide-clock" aria-live="off"><strong id="time-readout"></strong><small id="time-status"></small></div>
     <p class="move-tip">${esc(C.descriptions[ex.id][1])}</p>
@@ -205,6 +247,7 @@ function pauseGuide() {
 }
 function finishGuide() {
   const view=currentSheet(),s=view.training;
+  if(!C.workoutCount(s.workout).done)return toast('没有完成的组');
   const patch={status:'done',workout:C.clone(s.workout),feel:textValue(view.form,'resultFeeling'),
     note:textValue(view.form,'resultNote'),guide:undefined,timerEnd:undefined,timerLeft:undefined};
   view.finalized=true;

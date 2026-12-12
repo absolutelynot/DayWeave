@@ -47,12 +47,14 @@ function aboutSheet(){
   openSheet('使用说明与参考资料',`
     <div class="reading"><b>安排和打卡</b><p>点首页的日期切换日历，点圆圈快速完成饮食和生活事项。测量和运动打开记录表，填入实际数值。加号可补记当天没有安排的事项。</p></div>
     <div class="reading"><b>训练与休息</b><p>点「计划」查看图解和跟练设置。前一天练了力量，今天的力量日程会换成恢复。跟练时保持应用在前台。计次动作做完点确认，计时动作到点接入休息，退出跟练会暂停。可关闭提示音或振动。</p></div>
+    <div class="reading"><b>临时练与自动调节</b><p>在「计划 → 临时练」按肌肉、器械或关键词挑动作。选择后点「已选」调整顺序，再修改本次组数、时长和单只重量。每个动作可以单独评价。结束后在「记录 → 动作进步」查看实做组和测试。</p><p>训练建议在手机上根据历史计算，按稳定程度调整。点击「我的 → 哑铃配重与进阶」可确认可用档位、关闭自动调节或阅读具体规则。有不适请停止训练。</p></div>
     <div class="reading"><b>快走与有氧</b><p>打开今天的快走或有氧，修改计时目标后点「开始计时」。返回日程仍会保留倒计时，结束后核对实际时长，再打卡。后台或锁屏时系统可能延迟提示。</p></div>
     <div class="reading"><b>身体记录</b><p>点「＋」识别 Fitdays 的中文完整报告图，或手动填体重与围度。核对读数并选择测量时段。一天保存一组趋势数据。照片和报告图需单独导出。</p></div>
     <div class="reading"><b>数据与隐私</b><p>日循不需要注册，没有网络权限。提醒由系统发出。备份由你选择保存位置，第三方云盘可能会同步文件。GitHub 更新在外部浏览器打开。</p></div>
     <div class="reading"><b>建议的适用范围</b><p>面向一般成年人的日常生活参考。次数、组数、阶段和进阶规则是起步示例。若有疾病、伤痛或特殊饮食需求，请咨询合适的专业人士。</p></div>
     <h3>可查阅的资料</h3>
     <ul class="sources"><li>中国营养学会《中国居民膳食指南（2022）》核心推荐</li><li>美国疾控中心 CDC · Adult Activity: An Overview / Measuring Physical Activity Intensity</li><li>Mayo Clinic · Strength training: Get stronger, leaner, healthier</li><li>NHS England · How to record your weight</li></ul>
+    <ul class="sources"><li>ACSM · Resistance Training Guidelines 2026</li><li>ACSM · Progression Models in Resistance Training for Healthy Adults</li><li>ACE · Exercise Library</li></ul>
     <p class="caption">完整来源链接见项目 README。</p>`);
 }
 function previewImport(raw) {
