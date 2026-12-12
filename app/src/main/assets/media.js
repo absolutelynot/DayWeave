@@ -16,6 +16,7 @@ function handleMediaEvent(event,data) {
   switch(event) {
     case 'shared':
       openSheet('收到一张图片',row('scan','识别 Fitdays 报告','在本机提取数据，核对后再保存','acceptImage','report','blue')+
+        row('walk','识别华为运动截图','仅提取运动数据，不保存原图和路线','acceptImage','watch','blue')+
         row('photos','添加体态照','选择角度，保存在本机','acceptImage','photo'));
       currentSheet().onClose=()=>vault.acceptShared('cancel');
       break;
@@ -23,6 +24,10 @@ function handleMediaEvent(event,data) {
       mediaPending=true;
       notices.innerHTML=`<div class="toast"><i class="spinner"></i>${esc(data)}</div>`;
       clearTimeout(toastTimer);undoState=null;
+      break;
+    case 'watch':
+      mediaPending=false;notices.innerHTML='';
+      try{watchReview(JSON.parse(data));}catch(_){toast('请选华为运动健康记录截图，或手动记录');}
       break;
     case 'photo':
     case 'report': {

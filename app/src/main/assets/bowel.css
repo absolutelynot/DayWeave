@@ -42,9 +42,6 @@
 .b-actions button.primary{flex:none;min-width:40%}
 .b-summary b,.b-summary small{display:block}
 .b-summary b{font-size:13px}
-.b-jump{font-size:13px;color:var(--green);gap:2px;min-height:27px;padding-right:8px}
-.b-field.b-spot{outline:2px solid #8ec7ac;outline-offset:4px;border-radius:12px}
-.b-field.b-spot .b-label b{color:var(--green)}
 .b-summary small{margin-top:2px}
 .b-now:empty{display:none}
 .b-now,.b-danger,.b-priority{background:#fff0eb;color:#942f20;font-size:13px;padding:12px 14px;
@@ -151,4 +148,39 @@
   .b-actions{padding-block:5px}
   .b-summary small{display:none}
   .b-actions button.primary{min-height:38px;padding-block:4px}
+}
+/* Short review first, then a single-choice sheet for the field that changed. */
+.b-source,.b-tools,.b-time-cost{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.b-source{justify-content:space-between;padding:13px 0 9px}
+.b-source b{font-size:13px;font-weight:680;color:var(--green)}
+.b-source small{font-size:12px}
+.b-review{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.b-review .b-item{display:flex;min-width:0;align-items:center;justify-content:space-between;
+  padding:8px 10px 9px;background:#f3f7f2;border:1px solid #e9efe9;text-align:left;border-radius:14px;min-height:57px}
+.b-item span{min-width:0}
+.b-item small,.b-item b{display:flex;align-items:center;flex-wrap:wrap;gap:4px;line-height:1.35}
+.b-item small{font-size:11px;color:#61786c;font-weight:500}
+.b-item b{font-size:14px;font-weight:650;margin-top:3px}
+.b-item>svg{color:#759484;flex:none}
+.b-item .b-sketch{width:25px;height:17px}
+.b-item .b-dot{width:12px;height:12px}
+.b-review .b-unknown{background:#fff;border-style:dashed;border-color:#b6c8ba;color:#7f9388}
+.b-review .b-care,.b-time-cost.long{background:#fff3e5;border-color:#f5d7b7;color:#924510}
+.b-review .b-care small,.b-review .b-care>svg{color:#91480f}
+.b-item:active{background:#daeae0}
+.b-tools{gap:0 13px;margin-top:5px}
+.b-tools button{min-height:40px;color:var(--green);font-size:13px}
+.b-tools .link{margin-left:auto}
+.b-editor .b-actions{margin-top:4px}
+.b-summary .text-button{font-size:12px;min-height:28px}
+.b-time-cost{justify-content:space-between;background:#fff;border-radius:11px;padding:8px 10px;margin-bottom:11px;font-size:13px}
+.b-select .b-field{margin-top:0}
+.b-select .b-clear{font-size:14px}
+@media(max-width:358px){
+  .b-review{gap:6px}
+  .b-review .b-item{padding:7px;min-height:54px}
+  .b-item b{font-size:13px}
+  .b-item .b-sketch{display:none}
+  .b-tools{gap:0 9px}
+  .b-tools button{font-size:12px}
 }

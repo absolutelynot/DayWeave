@@ -37,7 +37,7 @@ function bowelGroup(key,entry,cols=3,tip=''){
       ${graphic?button(I('info',18)+'<small>看说明</small>','bowelHelp','shape','b-explain'):''}
     </div></div>`;
 }
-const bowelFastMinutes=[0,1,3,5,8,10,15];
+const bowelFastMinutes=[0,1,2,3,5,8,10,12,15,20,30];
 function bowelDuration(value){
   const quick=bowelFastMinutes.includes(value),long=value!=null&&!quick;
   const choices=bowelFastMinutes.map(n=>`<label><input type="radio" name="fast" value="${n}" ${n===value?'checked':''}><span>${n||'＜1'}</span></label>`);
@@ -48,89 +48,118 @@ function bowelDuration(value){
       <label class="b-other"><span aria-hidden="true">其他</span><select name="exact" aria-label="选择排便时长（分钟）"><option value="">未记录</option>${mins.join('')}</select></label>
     </div></div>`;
 }
-function bowelValues(form,id){
-  const data=new FormData(form),entry={id,time:String(data.get('time')||'')};
-  for(const key of Object.keys(B.choices))if(data.get(key))entry[key]=data.get(key);
-  const min=data.get('exact')||data.get('fast');
-  if(min!=null&&min!=='')entry.minutes=Number(min);
-  return {date:data.get('date'),entry};
-}
 function bowelTimeQuick(form){
   const current=form.elements.date.value===C.today();
   const presets=current?[['0','现在'],['5','5 分钟前'],['10','10 分钟前'],['20','20 分钟前']]:
     [['07:00','07:00'],['09:00','09:00'],['13:00','13:00'],['20:00','20:00']];
   $('.b-preset',form).innerHTML=presets.map(([id,label])=>button(label,'bowelClock',id)).join('');
 }
+function bowelDraft(sheet){
+  const {form,bowelId,source,bowel}=sheet;
+  const date=form.elements.date.value,time=form.elements.time.value;
+  const data=source?{values:bowel.edits,verify:[],carried:[]}:
+    B.draft(db,date,time,bowel.mode,bowel.edits);
+  return {...data,date,entry:{id:bowelId,time,...data.values}};
+}
 function bowelEditor(date,id){
   const edit=!!id,old=edit?B.find(db,date,id):null;
   if(edit&&!old)return toast('未找到原记录，请重新打开');
-  const entry=old||{id:'b_'+C.uid(),time:date===C.today()?C.stamp():''};
   const form=openSheet(edit?'修改排便记录':'记录排便',`
-    <div class="b-head"><small>每项单选，没留意的可以跳过</small>${linkBtn('记录说明','bowelHelp')}</div>
     <div class="two b-date">
       ${input('date','日期',date,'date','min="1900-01-01" max="'+C.today()+'" required')}
-      ${input('time','开始时间',entry.time,'time','required')}
+      ${input('time','开始时间',old?.time||C.stamp(),'time','required')}
     </div>
     <div class="b-preset"></div>
-    ${bowelDuration(entry.minutes)}
-    ${bowelGroup('shape',entry,4,'布里斯托分型')}
-    ${bowelGroup('color',entry)}
-    <h3 class="b-sub">${I('heart',18)}排便感受</h3>
-    ${bowelGroup('effort',entry)}
-    ${bowelGroup('feeling',entry,2)}
-    ${bowelGroup('pain',entry,2)}
-    <h3 class="b-sub">${I('leaf',18)}其他观察</h3>
-    ${bowelGroup('amount',entry,3,'以一根中等香蕉为参考')}
-    ${bowelGroup('odor',entry,3)}
-    ${bowelGroup('blood',entry,2)}
-    ${bowelGroup('sign',entry,2,'如有多种，选最严重的一项')}
-    <p class="caption">大量或持续出血、黑黏柏油样便、剧痛或晕厥请立即急诊。其他血便、黑便、灰白便也需要立即就医。请优先处理不适。</p>
+    <div class="b-source"></div>
+    <div class="b-review"></div>
+    <div class="b-tools"></div>
     <div class="b-actions">
       <div class="b-now" role="alert" aria-live="assertive"></div>
       <div class="flex">
         <div class="b-summary"></div>
-        <button type="submit" class="primary">${edit?'保存修改':'保存记录'}</button>
+        <button type="submit" class="primary">${edit?'保存修改':'确认并保存'}</button>
       </div>
-    </div>`,form=>{
-    const {date:dest,entry:value}=bowelValues(form,entry.id);
+    </div>`,()=>{
+    const {date:dest,entry:value,verify}=bowelDraft(sheet);
     const save=()=>{
-      if(commit(d=>B.save(d,dest,value,edit?date:''),{close:'all'}))bowelDetail(dest,entry.id,true);
+      if(commit(d=>B.save(d,dest,value,edit?date:''),{close:'all'}))bowelDetail(dest,value.id,true);
     };
-    if(B.list(db,dest).some(v=>v.time===value.time&&v.id!==value.id))
-      confirmAction('这个时间已有记录','同一分钟已有一条记录。确认是另一次排便后再保存。',save,'仍然保存');
-    else save();
+    const duplicate=B.list(db,dest).some(v=>v.time===value.time&&v.id!==value.id);
+    const carry=verify.map(k=>B.names[k]+' · '+B.title(k,value[k])).join('、');
+    if(duplicate||carry){
+      const text=(duplicate?'同一分钟已有一条记录，请确认这是另一次排便。':'')+
+        (carry?'上次记录为「'+carry+'」。如果这次有变化，请返回修改。若目前有不适，请优先处理就医提示。':'');
+      confirmAction(carry?'这次也有这些情况吗？':'这个时间已有记录',text,save,carry?'本次也有，保存':'仍然保存');
+    }else save();
   },'b-editor');
-  currentSheet().bowelId=entry.id;
-  currentSheet().source=edit?date:'';
-  form.onchange=ev=>{
-    if(ev.target.name==='fast')form.elements.exact.value='';
-    if(ev.target.name==='exact')for(const opt of $$('[name=fast]',form))opt.checked=false;
-    if(ev.target.name==='date')bowelTimeQuick(form);
-    bowelRefresh();
-  };
+  const sheet=currentSheet();
+  sheet.bowelId=old?.id||'b_'+C.uid();
+  sheet.source=edit?date:'';
+  sheet.bowel={mode:'last',edits:edit?Object.fromEntries(B.fields.filter(k=>old[k]!=null).map(k=>[k,old[k]])):{}};
+  form.onchange=()=>{bowelTimeQuick(form);bowelRefresh();};
   bowelTimeQuick(form);
   bowelRefresh();
 }
+function bowelCard(k,v,review){
+  const show=v!=null;
+  const icon=!show?'':k==='shape'?bowelSketch(v):k==='color'?bowelDot(v):'';
+  const label=(k==='shape'&&show?v+' 型 · ':'')+B.title(k,v);
+  const warn=review||B.signal({[k]:v})||k==='minutes'&&v>10||k==='pain'&&v&&v!=='none';
+  return button(`<span><small>${B.names[k]}${review?' · 请核对':''}</small><b>${icon}${esc(label)}</b></span>${arrow(15)}`,
+    'bowelPick',k,'b-item'+(warn?' b-care':'')+(!show?' b-unknown':''),'','修改'+B.names[k]+'，'+label);
+}
 function bowelRefresh(){
-  const {form,bowelId,source}=currentSheet();
+  const sheet=currentSheet(),{form,source,bowel}=sheet;
   form.elements.date.max=C.today();
-  const {date,entry}=bowelValues(form,bowelId),exact=form.elements.exact.value;
-  for(const btn of $$('.b-clear',form))btn.disabled=entry[btn.dataset.v]==null;
-  const minutes=$('.b-other span',form);
-  minutes.classList.toggle('on',!!exact);
-  minutes.textContent=exact===''?'其他 ⌄':exact==='0'?'＜1':exact==='121'?'＞120':exact;
-  const filled=B.fields.filter(k=>entry[k]!=null);
+  const {date,entry,prior,verify,carried}=bowelDraft(sheet);
+  const n=B.fields.filter(k=>entry[k]!=null).length;
   const valid=C.validDate(date)&&date<=C.today(),clock=C.validTime(entry.time);
   const alert=(valid&&clock?B.preview(db,date,entry,source).item.alert:null)||B.signal(entry);
+  const filled=Object.keys(bowel.edits).length;
+  const from=source?'原记录':bowel.mode==='blank'?'手动选择':
+    bowel.mode==='last'&&prior?'沿用 '+prior.date.slice(5).replace('-','/')+' '+prior.entry.time:'常见示例';
+  const note=source?'只修改有变化的项':bowel.mode==='blank'?'没留意的可留空':
+    prior&&bowel.mode==='last'&&filled+carried.length<B.fields.length?'未填项用示例补齐':'点选有变化的项';
+  $('.b-source',form).innerHTML=`<b>${esc(from)}</b><small>${note}</small>`;
+  const order=['minutes','shape','color','amount','odor','effort','feeling','pain','blood','sign'];
+  $('.b-review',form).innerHTML=order.map(k=>bowelCard(k,entry[k],verify.includes(k))).join('');
+  const modeButtons=source?'':(prior&&(bowel.mode!=='last'||filled)?button('恢复上次','bowelMode','last'):'')+
+    (prior&&bowel.mode==='last'||bowel.mode==='blank'||filled?button('用常见值','bowelMode','usual'):'')+
+    (n?button('全部清空','bowelMode','blank'):'');
+  $('.b-tools',form).innerHTML=modeButtons+linkBtn('记录说明','bowelHelp');
   $('.b-now',form).innerHTML=alert?`<b>${esc(alert.label)} · ${esc(alert.why)}</b><span>${alert.level===3?'若正在发生，请立即前往急诊或拨打当地急救电话。':'若正在发生，请及时就医，切勿等待评分。'}</span>`:'';
-  const anchor=valid&&!source&&!filled.length&&!B.list(db,date).length;
-  const next=Object.keys(B.maxima).find(k=>entry[k]==null);
-  const note=alert?'本次不评分':B.comfort(entry).missing.length?'可以先保存，暂不评分':'保存后看舒适度与建议';
-  const jump=next&&!alert?button('选'+B.names[next]+arrow(14),'bowelJump',next,'b-jump'):'';
-  $('.b-summary',form).innerHTML=anchor?(B.observed(db,date)?
-      button('已记未排便 · 查看','bowelDay',date,'text-button'):
-      button('这天未排便','bowelNone',date,'text-button')):
-    `<b>${filled.length?'已选 '+filled.length+' 项':'可选任意一项'}</b>${jump||`<small>${note}</small>`}`;
+  const absence=valid&&!source&&!B.list(db,date).length;
+  const duration=entry.minutes;
+  const message=alert?'本次不评分':verify.length?'请核对上次的不适':duration>10?'超过 10 分钟，别硬挤':
+    !n?'至少选一项':B.comfort(entry).missing.length?'可保存，暂不评分':'请核对本次情况';
+  $('.b-summary',form).innerHTML=`<b>${message}</b>`+(absence?(B.observed(db,date)?
+    button('已记未排便 · 查看','bowelDay',date,'text-button'):
+    button('这天未排便','bowelNone',date,'text-button')):'');
+}
+function bowelPick(k){
+  if(!B.fields.includes(k))return;
+  const parent=currentSheet(),{entry}=bowelDraft(parent);
+  const cols={shape:4,feeling:2,pain:2,blood:2,sign:2};
+  const tip={shape:'布里斯托分型',amount:'以一根中等香蕉为参考',sign:'如有多种，选最严重的一项'};
+  const group=k==='minutes'?bowelDuration(entry.minutes):bowelGroup(k,entry,cols[k]||3,tip[k]||'');
+  const help=k==='minutes'?'按实际情况估计。不必赶时间，也不要久坐或屏气用力。':
+    k==='amount'?'香蕉仅用于大致对照，没有统一的理想量。':'点一项即可返回，没留意到可清除。';
+  const form=openSheet('选择'+B.names[k],group+'<p class="caption">'+help+'</p>',null,'b-select');
+  const sheet=currentSheet();
+  sheet.selectValue=value=>{
+    if(sheet!==currentSheet())return;
+    if(value==null&&parent.source)delete parent.bowel.edits[k];
+    else parent.bowel.edits[k]=value;
+    closeSheet();
+    bowelRefresh();
+    $('.b-item[data-v="'+k+'"]',parent.form)?.focus({preventScroll:true});
+  };
+  form.onclick=e=>{
+    if(e.target.type==='radio')sheet.selectValue(k==='minutes'?Number(e.target.value):e.target.value);
+  };
+  form.onchange=e=>{
+    if(e.target.name==='exact')sheet.selectValue(e.target.value===''?null:Number(e.target.value));
+  };
 }
 function bowelScore(item){
   const {score,alert}=item;
@@ -140,7 +169,8 @@ function bowelScore(item){
   return `<div class="b-result">${head}
     <div class="b-total"><strong>${score.value}</strong><small> / 100</small></div>
     <div class="b-points">${score.parts.map(p=>`<div><span>${B.names[p.key]}</span><b>${p.points}<small> / ${p.max}</small></b><i><i style="width:${100*p.points/p.max}%"></i></i></div>`).join('')}</div>
-    <small>只描述这次的排便体验。高分也不能排除健康问题。</small>
+    <div class="b-time-cost${score.cost?' long':''}"><span>${score.cost==null?'未记录时长 · 仅按四项计算':B.duration(item.entry.minutes)+' · 时长调整'}</span><b>${score.cost?'−'+score.cost+' 分':score.cost===0?'不扣分':'—'}</b></div>
+    <small>${score.cost?'四项合计 '+score.base+' 分。':''}只供个人对照。高分也不能排除健康问题。</small>
   </div>`;
 }
 function bowelNotes(entry,stats){
@@ -174,9 +204,10 @@ function bowelHelp(key){
   const shapes=`<div class="b-guide">${Object.entries(B.choices.shape).map(([k,name])=>
     `<div>${bowelSketch(k)}<b>${k} 型</b>${name}</div>`).join('')}</div>
     <p class="intro">按最接近的外观选。1–2 型偏硬，3–4 型成形，5 型柔软，6–7 型偏稀。单次形状不能诊断便秘或腹泻。</p>`;
-  const guide=`<div class="reading"><b>怎样记录</b><p>每次一条，选排便开始的时间和大约用了几分钟。量可按一根中等香蕉的大小估计，使用一致的参照就好。没留意的选项可以留空。</p></div>
-    <div class="reading"><b>舒适度怎么算</b><p>这是日循自定的个人回顾分数，没有经过临床验证。四项都明确才相加。颜色、气味、量、时长和次数不加减分。出现需就医的提示时优先提示，不给本次打分。</p></div>
+  const guide=`<div class="reading"><b>怎样记录</b><p>新记录默认用当前时间，其他项目沿用该时间前最近一次的选项。上次没记的项目用常见示例补齐。5 分钟、4 型、棕褐色、约一根等是方便点选的示例，时长和量没有统一的最佳值。</p><p>点要修改的项即可，没留意的可以清除。改日期和时间时只更新尚未调整的项目。全部核对后再保存。</p></div>
+    <div class="reading"><b>舒适度怎么算</b><p>这是日循自定的个人回顾分数，没有经过临床验证。形状、用力程度、排后感受和疼痛都明确才相加，再按时长调整。颜色、气味、量和次数不加减分。出现需就医的提示时优先提示，不给本次打分。</p></div>
     <div class="b-formula">${Object.entries(B.pointTable).map(([key,table])=>`<div><b>${B.names[key]} · 满分 ${B.maxima[key]}</b><p>${Object.entries(table).map(([v,n])=>(key==='shape'?v+' 型':B.title(key,v))+' '+n+' 分').join('，')}</p></div>`).join('')}</div>
+    <div class="reading"><b>时长如何影响分数</b><p>10 分钟以内不扣分，11–15 分钟减 5 分，16–20 分钟减 10 分，超过 20 分钟减 15 分，最低 0 分。没有记录时长时只计算原来的四项。历史记录按同一规则重新显示。</p><p>不必抢时间。坐了约 10 分钟还不顺利，就先起来活动，等有便意再试。分档是日循的提醒规则，不是医学分界线。</p></div>
     <div class="reading"><b>时间与趋势</b><p>同一天可记多次。只有选过「这天未排便」才显示零次。有就医提示的日期不计入舒适度趋势和均值。记录天数不代表每天都记全了。看均值时也要看样本数。开放区间（不到 1 分钟、超过 120 分钟）不进入时长均值。</p></div>`;
   openSheet(key==='shape'?'七种形状':'排便记录说明',`${key==='shape'?'':guide}
     ${shapes}
@@ -204,21 +235,12 @@ Object.assign(actions,{
     }
     bowelTimeQuick(form);bowelRefresh();
   },
-  bowelJump(v){
-    const {form}=currentSheet();
-    const field=$('[data-part="'+v+'"]',form);
-    if(!field)return;
-    const top=field.getBoundingClientRect().top-form.getBoundingClientRect().top;
-    form.scrollTop+=top-10;
-    field.classList.add('b-spot');
-    setTimeout(()=>field.classList.remove('b-spot'),1150);
-  },
-  bowelClear(v){
-    const {form}=currentSheet();
-    if(v==='minutes')form.elements.exact.value='';
-    for(const option of $$('[name="'+(v==='minutes'?'fast':v)+'"]',form))option.checked=false;
+  bowelPick,
+  bowelMode(v){
+    currentSheet().bowel={mode:v,edits:{}};
     bowelRefresh();
   },
+  bowelClear(){currentSheet().selectValue(null);},
   bowelDetail:(v,k)=>bowelDetail(v,k),
   bowelHelp,
   bowelRemove(date,id){

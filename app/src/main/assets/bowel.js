@@ -48,6 +48,37 @@
   function dates(d,until='2199-12-31'){
     return Object.keys(d.days).filter(date=>date<=until&&observed(d,date)).sort().reverse();
   }
+  // Suggestions are transient until the user confirms this event. Never reuse an id,
+  // timestamp, absence marker or an observation from after the time being entered.
+  const usual=Object.freeze({shape:'4',color:'brown',minutes:5,odor:'usual',amount:'one',
+    effort:'easy',feeling:'clear',pain:'none',blood:'none',sign:'none'});
+  function previous(d,date,time){
+    if(!C.validDate(date)||!C.validTime(time))return null;
+    for(const day of dates(d,date)){
+      const entry=list(d,day).filter(v=>day!==date||v.time<=time).sort(byTime)[0];
+      if(entry)return {date:day,entry:C.clone(entry)};
+    }
+    return null;
+  }
+  function preset(d,date,time,mode='last'){
+    const prior=previous(d,date,time),values={},fallback=[];
+    if(mode!=='blank')for(const k of fields){
+      if(mode==='last'&&prior&&prior.entry[k]!=null)values[k]=prior.entry[k];
+      else {values[k]=usual[k];fallback.push(k);}
+    }
+    return {prior,values,fallback};
+  }
+  // Keep per-field edits (including intentional empties) when correcting the clock.
+  function draft(d,date,time,mode,overrides){
+    const base=preset(d,date,time,mode);
+    for(const k of fields)if(C.has(overrides,k)){
+      if(overrides[k]==null)delete base.values[k];
+      else base.values[k]=overrides[k];
+    }
+    const carried=fields.filter(k=>!C.has(overrides,k)&&mode==='last'&&base.prior?.entry[k]!=null);
+    const verify=carried.filter(k=>signal({[k]:base.values[k]})||(k==='pain'&&base.values[k]!=='none'));
+    return {...base,carried,verify};
+  }
   function save(d,date,entry,source='',now=C.today(),clock=C.stamp()){
     if(!C.validDate(date)||!C.validTime(entry.time))throw new Error('请选择排便日期和开始时间');
     if(date>now||(date===now&&entry.time>clock))throw new Error('不能记录未来的排便，请核对时间');
@@ -94,11 +125,18 @@
     pain:{none:20,mild:12,medium:4,severe:0}
   };
   const maxima={shape:35,effort:25,feeling:20,pain:20};
+  // A personal diary convention, not a clinical risk scale. No reward for rushing.
+  // A missing duration leaves the original four-item result intact and labelled.
+  function timeCost(minutes){
+    return minutes==null?null:minutes<=10?0:minutes<=15?5:minutes<=20?10:15;
+  }
   function comfort(entry){
     if(signal(entry))return {parts:[],missing:[],value:null};
     const parts=Object.entries(pointTable).map(([key,map])=>({key,points:map[entry[key]],max:maxima[key]}));
     const missing=parts.filter(v=>v.points==null).map(v=>names[v.key]);
-    return {parts,missing,value:missing.length?null:parts.reduce((n,item)=>n+item.points,0)};
+    const base=missing.length?null:parts.reduce((n,item)=>n+item.points,0);
+    const cost=timeCost(entry.minutes);
+    return {parts,missing,base,cost,value:base==null?null:Math.max(0,base-(cost||0))};
   }
   const urgentNames={sudden:'突发剧烈腹痛',faint:'晕厥或意识异常',gas:'腹胀且完全无法排气',
     ongoing:'持续腹痛',dry:'可能有脱水表现',vomit:'频繁呕吐',fever:'高热',days:'腹泻超过 2 天'};
@@ -204,6 +242,8 @@
     return {length,from,until,days,rows,count,alerts,urgentDay,logged:days.length,
       absent:days.filter(v=>!v.items.length).length,average:mean(scores),rated:scores.length,
       duration:mean(minutes,1),timed:minutes.length,shaped:known.length,
+      withDuration:rows.filter(v=>v.entry.minutes!=null).length,
+      long:rows.filter(v=>v.entry.minutes>10).length,
       hard:known.filter(formHard).length,loose:known.filter(formLoose).length,formed:known.filter(formed).length};
   }
   function trend(result,key){
@@ -235,6 +275,6 @@
     return {known,bins:slots.map(([id,label])=>({id,label,count:counts.get(id)}))};
   }
   const api={choices,names,fields,swatch,title,duration,byTime,list,observed,find,dates,hasData,validate,save,remove,mark,mergePlan,
-    formHard,formLoose,formed,comfort,signal,maxima,pointTable,recent,reviewDay,preview,tips,mean,period,trend,distribution};
+    usual,previous,preset,draft,timeCost,formHard,formLoose,formed,comfort,signal,maxima,pointTable,recent,reviewDay,preview,tips,mean,period,trend,distribution};
   if(typeof module!=='undefined')module.exports=api;else root.DayBowel=api;
 })(globalThis);

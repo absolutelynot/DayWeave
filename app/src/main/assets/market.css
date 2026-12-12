@@ -1,0 +1,100 @@
+/* Shared opening into the meal picker, home recipes and the offline grocery list. */
+.k-entry,.k-search,.k-menu-links,.k-link,.k-action,.k-intro span,.k-fixed>div,.k-product,
+.k-source,.k-steps li,.k-section h3,.k-product summary,.k-dose>div{display:flex;align-items:center;gap:8px}
+.k-entry{margin:10px 0 0;gap:7px}
+.k-entry button,.k-link,.k-action{min-height:39px;font-size:13px;font-weight:600;
+  background:#edf5ee;border-radius:12px;color:var(--green);gap:5px;padding:6px}
+.k-entry button{flex:1}
+.k-entry.k-home{margin:10px 0}
+.k-entry.k-home button{min-height:45px}
+.f-offer .k-entry button{background:#fffdfa;border:1px solid #eadfcb;color:#815427}
+.k-entry button:active,.k-action:active,.k-link:active{background:#d9eddf}
+.k-launch{margin-bottom:12px}
+.f-menu{height:95%}
+.k-search{position:sticky;top:0;background:white;padding-top:5px;padding-bottom:7px;z-index:2}
+.k-search .f-search{margin:0;flex:1;min-width:0;padding-left:10px}
+.k-search input{padding:7px 0}
+.k-search .k-link{padding:8px 12px;min-height:44px}
+.k-filters .f-scroll{margin:3px 0 8px}
+.k-filters .wide{margin:3px 0 11px}
+.k-filters .k-quick button{background:white;border:1px solid #e4e9e2;font-size:12px;min-height:35px}
+.k-filters .k-quick .on{border-color:#8aba99;background:#e7f3e9}
+.k-count{min-height:34px;border-bottom:1px solid var(--rule);padding-bottom:4px}
+.k-count small{font-size:12px}
+.k-count button{min-height:32px;font-size:12px}
+.k-menu-line{padding:5px 0 12px;border-bottom:1px solid var(--rule)}
+.k-menu-line .row{padding:8px 0 9px;align-items:start}
+.k-menu-line .row-text b{font-size:16px;font-weight:650}
+.k-menu-line .row-text small{line-height:1.53;font-size:12px}
+.k-menu-line .f-menu-energy{min-width:45px;margin-top:1px;font-size:17px;text-align:right}
+.k-menu-links{justify-content:space-between}
+.k-menu-links .k-action{padding:6px 12px;font-size:12px;min-height:37px;gap:5px}
+.k-menu-links .k-action:first-child{background:#fbf3e7;color:#80511d}
+.k-intro{border-radius:18px;background:#fdf4e6;color:#49391d;padding:10px 15px 14px;line-height:1.6}
+.k-intro .flex>span{font-size:13px;font-weight:650;color:#815627;gap:6px}
+.k-intro h2{font-size:20px;letter-spacing:0;margin:2px 0}
+.k-intro small{color:#6b5942;line-height:1.7;display:block}
+.k-intro button{min-height:32px;font-size:13px}
+.k-serves{margin:14px 0;gap:6px}
+.k-serves>b{font-size:14px;flex:none}
+.k-serves .f-pills{gap:6px}
+.k-serves .f-pills button{font-size:14px;min-width:36px;padding:5px 9px}
+.k-list .body,.k-cook .body{padding-bottom:0}
+.k-cook .wide,.k-list .wide{display:flex}
+.k-cook .wide button,.k-list .wide button{flex:1;min-height:35px;font-size:14px}
+.k-dose{border:1px solid #e7eee6;border-radius:15px;margin:12px 0 10px;padding:2px 13px}
+.k-dose>div{justify-content:space-between;gap:16px;padding:9px 0;font-size:14px;line-height:1.5}
+.k-dose>div+div{border-top:1px solid #edf0ed}
+.k-dose b{font-weight:600;color:var(--green);font-size:13px;text-align:right}
+.k-cook h3,.k-list h3{font-size:16px;margin:18px 0 6px;font-weight:650}
+.k-steps{margin:7px 0 15px;padding:0;list-style:none}
+.k-steps li{align-items:flex-start;gap:12px;margin:12px 0}
+.k-steps li span{min-width:26px;height:26px;border-radius:50%;background:var(--green);color:white;
+  display:grid;place-items:center;font-size:13px;font-weight:600;margin-top:1px}
+.k-steps p{font-size:15px;line-height:1.8}
+.k-buyer,.k-more{border-radius:13px;background:#f3f7f1;margin:12px 0;padding:0 13px}
+.k-buyer,.k-more p,.k-product p{font-size:13px;line-height:1.7;color:#53675d;padding:0 0 12px}
+.k-buyer{padding:11px 13px}
+.k-buyer b{color:var(--green)}
+.k-more summary,.k-product summary{min-height:46px;padding:11px 0;cursor:pointer;font-size:14px}
+.k-more summary{color:var(--green);font-weight:620}
+.k-product summary{list-style:none;line-height:1.45}
+.k-product summary::-webkit-details-marker{display:none}
+.k-product summary>span{flex:1}
+.k-product summary>b{font-size:14px;font-weight:650;color:var(--green);text-align:right}
+.k-product summary>svg{color:#758b7b}
+.k-product summary small{display:block;color:var(--sub);font-size:11px}
+.k-product details[open] summary svg{transform:rotate(180deg)}
+.k-product{gap:3px;align-items:flex-start;border-bottom:1px solid #eef1ed}
+.k-product details{flex:1;min-width:0}
+.k-product.ready summary>span,.k-product.ready summary>b{text-decoration:line-through;color:#728579}
+.k-section h3{color:var(--deep);gap:7px}
+.k-section h3 small{font-size:11px;font-weight:480}
+.k-fixed{position:sticky;bottom:0;z-index:2;box-shadow:0 -10px 20px #2a422d06;border-top:1px solid #eff2ee;
+  padding:11px var(--page) calc(12px + env(safe-area-inset-bottom,0px));margin:12px calc(-1 * var(--page)) 0;background:white}
+.k-fixed small{display:block;margin-bottom:8px}
+.k-fixed button{font-size:14px;padding:10px 14px}
+.k-list .k-intro{background:#eff7ef}
+.k-list .k-intro .flex>span{color:var(--deep);font-size:17px}
+.k-list .k-intro small{color:#476557}
+.k-track{height:7px;border-radius:14px;background:#d6e6dc;margin:9px 0 10px;overflow:hidden}
+.k-track i{display:block;height:100%;background:#23815e;border-radius:inherit}
+.k-check{min-width:42px;min-height:46px;margin-left:-9px}
+.k-check span{width:22px;height:22px;display:grid;place-items:center;border:1.3px solid #abbfb2;border-radius:7px}
+.ready .k-check span{background:var(--green);color:white;border-color:var(--green)}
+.k-source{gap:4px;padding:7px 0;border-top:1px solid var(--rule);font-size:13px}
+.k-source b{flex:1;min-width:0;line-height:1.5}
+.k-source b small{color:#a8512b}
+.k-source button{min-width:36px;min-height:37px;background:white;border-radius:12px}
+.k-source span{text-align:center;min-width:34px}
+.k-text{font:inherit;line-height:1.9;user-select:text;-webkit-user-select:text;white-space:pre-wrap}
+@media(max-width:358px){
+  .k-entry button,.k-link,.k-action{font-size:12px;gap:3px;padding-inline:4px}
+  .k-menu-links .k-action{font-size:12px;padding:5px 7px}
+  .k-intro{padding:9px 11px}
+  .k-serves .f-pills{gap:5px}
+  .k-serves .f-pills button{min-width:33px;padding:4px}
+  .k-fixed button{padding:9px;font-size:13px}
+  .k-source button{min-width:32px}
+  .k-source{gap:3px}
+}

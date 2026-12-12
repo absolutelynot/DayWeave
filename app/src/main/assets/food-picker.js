@@ -1,26 +1,71 @@
 'use strict';
 // A picker has a working copy. Backing out does not change the caller's plate.
-function foodChooseMenu(){
-  const {t,kind}=currentSheet().foodLog;
-  openSheet('挑一份'+N.kinds[kind],'',null,'f-menu');
-  currentSheet().menu={t,kind,group:'',prefs:N.preferences(db,t)};
+// Keep the search input in place so Android can finish composing Chinese text.
+function foodChooseMenu(book=false){
+  const parent=currentSheet(),state=book?null:(parent?.foodLog||parent?.guideFood);
+  const t=state?.t||{slot:'main',title:'午餐',hint:''},kind=state?.kind||'lunch';
+  const form=openSheet(book?'在家做饭':'挑一份'+N.kinds[kind],`
+    <div class="k-search">
+      <label class="f-search">${I('search',19)}<input name="query" type="search" placeholder="搜菜名、食材或别称" maxlength="40" aria-label="查找套餐" enterkeyhint="search"></label>
+      ${button(I('basket',18)+'清单','marketList','','k-link','','查看采购清单')}
+    </div>
+    <div class="k-filters"></div><div class="k-results"></div>`,f=>f.elements.query.blur(),'f-menu');
+  const sheet=currentSheet();
+  sheet.menu={t,kind,book,group:'',query:'',fast:false,date:book||parent?.guideFood?dateNow:day};
+  form.oninput=ev=>{
+    if(ev.target.name==='query'){sheet.menu.query=ev.target.value.trim();showFoodMenu();}
+  };
   showFoodMenu();
 }
+function foodMenuPlate(menu,id){
+  const r=K.lookup[id];
+  if(!r||r.slot!==(menu.t.slot||'main')||!N.compatible(N.plateOf(r),menu.prefs))throw Error('搭配或饮食偏好已变化，请重新选择');
+  return N.cook(r,menu.date===dateNow?N.target(db,menu.date):null,menu.kind,menu.prefs);
+}
+function menuMatches(menu){
+  const {t,group,fast,query}=menu;
+  return Market.search(N.options(db,t,group,true),query,fast?15:0,N.options(db,t).map(r=>r.id));
+}
+function menuLine(r,menu){
+  const p=foodMenuPlate(menu,r.id),v=N.macros(p),guide=Market.guides[r.id];
+  const detail=menu.book?'kRecipe':'foodMenuUse';
+  return `<div class="k-menu-line">
+    ${button(`<span class="row-text"><b>${esc(r.name)}</b><small>${esc(portionHint(p,menu.prefs,3))}</small>
+        <small>${foodTerms(v)}</small></span><span class="f-menu-energy">${fnum(v.kcal)}<small>千卡</small></span>`,detail,r.id,'row f-menu-row','',''+(menu.book?'查看做法':'选这份')+' '+r.name)}
+    <div class="k-menu-links">
+      ${button(I('clock',15)+guide.minutes+' 分钟 · '+guide.gear+' · 看做法'+arrow(13),'kRecipe',r.id,'k-action')}
+      ${button(I('basket',16)+'采购','kBuy',r.id,'k-action','','为'+r.name+'备菜')}
+    </div></div>`;
+}
 function showFoodMenu(){
-  const {form,menu}=currentSheet(),{t,kind,group,prefs}=menu;
-  const all=N.options(db,t,group,true),goal=day===dateNow?N.target(db,day):null;
-  const preferred=N.options(db,t).map(r=>r.id);
-  all.sort((a,b)=>Number(preferred.includes(b.id))-Number(preferred.includes(a.id)));
-  form.innerHTML=`<div class="body">
-    ${(t.slot||'main')==='main'?foodChoices([['','全部'],...Object.entries(K.cuisines)],group,'foodGroup','f-menu-groups'):''}
-    <p class="caption">共 ${all.length} 套 · 按偏好优先排列，选中后还可调整食材和份量。</p>
-    ${all.map(r=>{
-      const p=N.cook(r,goal,kind,prefs),v=N.macros(p);
-      return button(`<span class="row-text"><b>${r.name}</b><small>${esc(portionHint(p,prefs,3))}</small>
-        <small>${foodTerms(v)}</small></span><span class="f-menu-energy">${fnum(v.kcal)}<small>千卡</small></span>${arrow(16)}`,'foodMenuUse',r.id,'row f-menu-row');
-    }).join('')||empty('bowl','没有匹配的搭配','可以换个菜系，或返回用自选食材组合。')}
-  </div>`;
+  const {form,menu}=currentSheet(),{t,group,book,fast,query}=menu;
+  menu.prefs=N.preferences(db,t);
+  const all=menuMatches(menu),main=(t.slot||'main')==='main';
+  const filters=$('.k-filters',form),x=$('.k-cuisine',filters)?.scrollLeft||0;
+  const quick=main?['豆芽','鸡胸肉','番茄','虾仁','豆腐','牛肉']:t.slot==='breakfast'?['鸡蛋','燕麦','牛奶','豆浆']:['酸奶','水果','坚果','鸡蛋'];
+  filters.innerHTML=`${book?segment([['breakfast','早餐'],['main','午晚餐'],['snack','加餐']],t.slot,'kSlot','wide'):''}
+    ${main?`<div class="f-scroll k-cuisine">${foodChoices([['','全部'],...Object.entries(K.cuisines)],group,'foodGroup')}</div>`:''}
+    <div class="f-scroll"><div class="f-pills k-quick">
+      ${button(I('clock',14)+'15 分钟内','kFast','',fast?'on':'')}
+      ${quick.map(q=>button(q,'kQuery',q,q===query?'on':'')).join('')}
+    </div></div>`;
+  if(main&&x)$('.k-cuisine',filters).scrollLeft=x;
+  const reset=group||fast||query?button('清除筛选','kReset','','text-button'):'';
+  $('.k-results',form).innerHTML=`<div class="flex k-count"><small role="status">${all.length} 套 · ${menu.prefs.avoid.length||menu.prefs.heat==='none'?'已应用回避条件':'偏好优先'} · ${book?'点菜名看做法':'点菜名选餐'}</small>${reset}</div>
+    ${all.map(r=>menuLine(r,menu)).join('')||empty('bowl','没有匹配的搭配','试试减少关键词或切换分类。饮食偏好里的忌口仍然有效。',button('查看本类全部','kReset','','secondary'))}`;
   form.scrollTop=0;
+}
+function menuQuery(v,reset=false){
+  const {menu,form}=currentSheet();
+  if(reset){menu.group='';menu.fast=false;}
+  menu.query=v;form.elements.query.value=v;form.elements.query.blur();
+  showFoodMenu();
+}
+function useMenuPlate(plate,menu){
+  if(menu.book)return recipeToToday(plate);
+  closeSheet();
+  if(currentSheet().guideFood){day=dateNow;mealSheet(currentSheet().guideFood.t,plate);}
+  else foodUsePlate(plate,'套餐');
 }
 function foodFavorite(){
   const plate=foodDraft(currentSheet().foodLog),id=N.marker(plate);
@@ -79,10 +124,10 @@ function mealStepper(code,qty){
 }
 function renderFoods(){
   const {form,picker}=currentSheet(),{plate,pref,group,query}=picker;
-  const quick=['rice','greens','egg','chicken','pork','beef','tofu','milk','oats','apple','greek','oil'];
+  const quick=['rice','greens','egg','chicken','pork','beef','tofu','sprouts','soySprouts','milk','oats','apple','greek','oil'];
   const permitted=food=>!food.avoid.some(v=>pref.avoid.includes(v));
   const all=Object.values(K.foods),available=all.filter(permitted);
-  const list=query?available.filter(f=>(f.name+f.alias).toLowerCase().includes(query)):
+  const list=query?Market.ingredients(available,query):
     group==='common'?quick.map(k=>K.foods[k]).filter(permitted):available.filter(f=>f.group===group);
   const before=form.scrollTop,totals=N.macros(plate);
   $('.f-picker-main',form).innerHTML=`${foodChoices([['common','常用'],...Object.entries(K.groups)],query?'':group,'foodCategory','f-menu-groups')}
@@ -124,6 +169,7 @@ function foodPart(code){
   const form=openSheet(food.name+' · 份量',`<div class="f-part-main"></div>
     ${foodSelect('grams','按克数选择',weights,initial,'')}
     <div class="f-part-result"></div>
+    ${marketBuyingNote(code)}
     <p class="caption">份量为估计的可食部分。手的大小、装得松紧和水分会影响结果。数据参考${food.source?' USDA FoodData Central · '+food.source:'中国食物成分表 · 蒸米饭均值'}。</p>
     ${submit('用这个份量',grams?button('移除','foodDrop','','secondary b-delete'):'')}`,f=>{
       const value=Number(f.elements.grams.value);
@@ -144,13 +190,21 @@ function renderAmount(){
     ${foodBars(N.foodValue({code,grams}))}</div>`;
 }
 Object.assign(actions,{
-  foodMenu:foodChooseMenu,foodPicker:probeFoods,foodPart,foodStar:foodFavorite,foodSaved,
+  foodMenu:()=>foodChooseMenu(),foodBook:()=>foodChooseMenu(true),foodPicker:probeFoods,foodPart,foodStar:foodFavorite,foodSaved,
   foodGroup(v){currentSheet().menu.group=v;showFoodMenu();},
   foodMenuUse(v){
-    const {kind,prefs}=currentSheet().menu;
-    const p=N.cook(K.lookup[v],day===dateNow?N.target(db,day):null,kind,prefs);
-    closeSheet();foodUsePlate(p,'套餐');
+    const {menu}=currentSheet();
+    useMenuPlate(foodMenuPlate(menu,v),menu);
   },
+  kSlot(v){
+    const {menu}=currentSheet();
+    menu.kind=v==='main'?'lunch':v;
+    menu.t={slot:v,title:N.kinds[menu.kind],hint:''};
+    menu.group='';showFoodMenu();
+  },
+  kFast(){const {menu}=currentSheet();menu.fast=!menu.fast;showFoodMenu();},
+  kQuery(v){menuQuery(currentSheet().menu.query===v?'':v);},
+  kReset:()=>menuQuery('',true),
   foodReuse(v){
     const {choices,savedFor}=currentSheet(),plate=choices[Number(v)];
     if(!N.compatible(plate,N.preferences(db,savedFor)))return toast('这份组合含当前回避的食材，已保留但不带入');

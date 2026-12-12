@@ -37,10 +37,10 @@ test('legacy meals, missing records, open and skipped plates are distinct from c
   assert.deepEqual(N.dayTotals(d,date).total,N.macros(plate('shrimpEgg')));
   assert.deepEqual(G.profile(d,date),prior);
 });
-test('all portions reference a single edible food and all 43 combinations include valid ingredients',()=>{
-  assert.equal(K.recipes.length,43);
-  assert.equal(K.recipes.filter(r=>r.slot==='main').length,30);
-  assert.equal(Object.keys(K.foods).length,68);
+test('all portions reference a single edible food and all 100 combinations include valid ingredients',()=>{
+  assert.equal(K.recipes.length,100);
+  assert.equal(K.recipes.filter(r=>r.slot==='main').length,70);
+  assert.equal(Object.keys(K.foods).length,104);
   assert.equal(Object.keys(K.lookup).length,K.recipes.length);
   for(const f of Object.values(K.foods)){
     assert.ok(K.groups[f.group]);assert.ok(f.unit>0);

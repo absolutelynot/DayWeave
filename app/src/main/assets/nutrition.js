@@ -4,6 +4,7 @@
   'use strict';
   const C=typeof module==='undefined'?root.DayCore:require('./core.js');
   const K=typeof module==='undefined'?root.DayKitchen:require('./foods.js');
+  const market=typeof module==='undefined'?root.DayMarket:require('./market.js');
   const {foods,lookup,recipes,cuisines,exclusions}=K;
   const goals={
     steady:['均衡日常',1,30],shape:['力量塑形',1.5,30],muscle:['增肌训练',1.6,30],lean:['控脂保肌',1.4,27]
@@ -16,7 +17,7 @@
   const mealType=t=>t.slot==='breakfast'||t.slot==='snack'?t.slot:/晚餐|晚饭/.test(t.title)?'dinner':
     /午餐|午饭/.test(t.title)?'lunch':t.time>='15:00'?'dinner':'lunch';
   const ratio={breakfast:.25,lunch:.35,dinner:.30,snack:.10};
-  const seasonings=['mayo','caesar','italian','teriyaki','ketchup','sauce'];
+  const seasonings=['mayo','caesar','italian','teriyaki','ketchup','sauce','peanutSpread','vinegar','lemon'];
   const cfg=d=>d.settings.nutrition||{};
   const favorites=d=>cfg(d).stars||[];
   const ensure=d=>d.settings.nutrition||(d.settings.nutrition={});
@@ -119,7 +120,7 @@
     return {grams,unit,count:n,value,mass:grams+' g',text:value?value+' · '+grams+' g':grams+' g'};
   }
   const signals={chuan:/川|湘|麻辣/,home:/家常|小炒|快手/,rice:/盖饭|米饭|便当/,noodle:/米线|米粉|面条|粉面|汤面/,
-    salad:/轻食|沙拉/,burger:/汉堡|三明治/,fish:/鱼|虾/,beans:/豆腐|豆制品/};
+    salad:/轻食|沙拉/,burger:/汉堡|三明治/,fish:/鱼|虾/,beans:/豆腐|豆制品/,soup:/汤羹|炖菜|煲汤/};
   function infer(text){
     return Object.entries(signals).filter(([,pattern])=>pattern.test(text||'')).map(([tag])=>tag);
   }
@@ -144,7 +145,7 @@
   const groupNames=plate=>uniq(plate.parts.map(({code})=>{
     const group=foods[code].group;
     if(code==='soy')return '肉蛋豆';
-    if(['almond','walnut','peanut','cola'].includes(code))return '';
+    if(['almond','walnut','peanut','cola','coffee'].includes(code))return '';
     return {grain:'主食',meat:'肉蛋豆',veg:'蔬菜',fruit:'水果',drink:'奶类'}[group]||'';
   }).filter(Boolean));
   const marker=plate=>plate.parts.map(p=>p.code+':'+p.grams).sort().join('|');
@@ -206,9 +207,9 @@
       const protein=bound(want.p/baseline.p,.9,1.25);
       plate.parts=plate.parts.map(part=>{
         const food=foods[part.code];
-        const adjustable=['rice','brown','quinoa','noodle','wheat','pasta','soba','oats','potato','sweet'].includes(part.code);
+        const adjustable=['rice','brown','quinoa','noodle','wheat','pasta','soba','oats','potato','sweet','glass','millet'].includes(part.code);
         if(adjustable)return adjust(part,near(part.grams*factor,part.grams>=120?10:5));
-        if(food.group==='meat'&&!['egg','patty','fried'].includes(part.code))return adjust(part,near(part.grams*protein,10));
+        if(food.group==='meat'&&!['egg','patty','fried','mince'].includes(part.code))return adjust(part,near(part.grams*protein,10));
         return part;
       });
     }
@@ -296,13 +297,14 @@
     const selected=(values,group)=>Array.isArray(values)&&values.length===uniq(values).length&&
       values.every(v=>typeof v==='string'&&C.has(group,v));
     const bad=()=>{throw Error('请核对饮食偏好与营养目标');};
-    if(!C.isObject(s)||Object.keys(s).some(k=>!['prefs','profile','stars'].includes(k)))bad();
+    if(!C.isObject(s)||Object.keys(s).some(k=>!['prefs','profile','stars','cart'].includes(k)))bad();
     if(s.profile!==undefined&&!validProfile(s.profile))bad();
     if(s.prefs!==undefined){
       const p=s.prefs;
       if(!C.isObject(p)||Object.keys(p).length!==4||!selected(p.like,cuisines)||!selected(p.avoid,exclusions)||
         !riceSizes.includes(p.rice)||typeof p.heat!=='string'||!C.has(heat,p.heat))bad();
     }
+    if(s.cart!==undefined)market.validate(s.cart,validatePlate);
     if(s.stars!==undefined){
       if(!Array.isArray(s.stars)||s.stars.length>32)bad();
       s.stars.forEach(validatePlate);

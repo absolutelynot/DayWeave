@@ -8,6 +8,7 @@ function repeatText(r) {
 function quickAdd() {
   if(page!=='home') day=dateNow;
   openSheet('添加 · '+C.shortDay(day),`<div class="compact">
+    ${row('book','学习安排','背单词、口语、阅读，可跟随已有日程','studySetup','','blue')}
     ${row('calendar','添加日程','安排一天或重复执行','newTask')}
     ${day<=dateNow?row('scan','识别 Fitdays 报告','选择完整报告图，核对后保存','image','report','blue')+
       row('scale','体重与围度','体重、体脂率、腰腹围等','measure','','blue')+
@@ -15,8 +16,8 @@ function quickAdd() {
       row('camera','添加体态照','拍照或从相册选，按角度对比','photoAdd','','mint')+
       row('bowl','记录饮食','补记一餐或一次加餐','quickLog','meal','apricot')+
       (day===dateNow?row('dumbbell','临时练','使用模板或自选动作，跟练并记录','quickChoice','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+
-      row('walk','记录运动','快走、有氧或力量训练','quickSport')+
-      row('target','体能测试','引体、俯卧撑、深蹲、臀桥、平板、快走','test','','lilac')+
+      row('walk','记录运动','华为截图、步行、跑步、有氧和力量','quickSport')+
+      row('target','体能测试','按需选择力量、核心、平衡和步行项目','test','','lilac')+
       row('note','当天感受','记录睡眠、精力或其他感受','memo','','sand'):''}</div>`);
 }
 function templateEditor(old,recurring=false) {
@@ -27,6 +28,7 @@ function templateEditor(old,recurring=false) {
   const types=Object.entries(C.types).filter(([k])=>k!=='rest').map(([k,t])=>[k,t[0]]);
   const form=openSheet(old?'编辑日程':'添加日程',`
     <div class="control"><span>类别</span>${chips('type',types,r.type)}</div>
+    ${studyFields(r,date)}
     ${input('title','名称',r.title,'text','maxlength="36" required placeholder="例如，晚饭后散步"')}
     <div class="two">${input('time','时间',r.time,'time','required')}
     ${input('start',weekly?'开始日期':'日期',date,'date',old?'readonly':'required min="1900-01-01" max="2199-12-31"')}</div>
@@ -49,6 +51,7 @@ function templateEditor(old,recurring=false) {
       if(!days) throw new Error('请至少选择一天');
       const rule={id:r.id,time:textValue(f,'time'),title:textValue(f,'title'),type,
         hint:textValue(f,'hint'),days,from,slot:type==='meal'?textValue(f,'slot'):'',alert:checked(f,'alert')};
+      if(type==='study')saveStudyRule(f,rule);
       if(!rule.title) throw new Error('请填写名称');
       if(repeat) rule.every=Number(textValue(f,'every'));
       else rule.until=from;
@@ -65,6 +68,7 @@ function templateEditor(old,recurring=false) {
       if(saved && (!repeat || (page==='home' && fresh))) goDate(from);
     });
   const sync=()=>{
+    studySync(form);
     $('#slots-gym',form).hidden=textValue(form,'type')!=='gym';
     form.elements.gymTemplate.disabled=$('#slots-gym',form).hidden;
     $('#slots',form).hidden=textValue(form,'type')!=='meal';
@@ -120,10 +124,13 @@ Object.assign(actions,{
     },{close:'all',message:'已移除日程',undo:true});
   },'移除',true);},
   profile:profileSheet,guide:trainingGuide,
-  quickSport(){openSheet('记录运动',(day===dateNow?row('play','临时练','套用模板或自选动作，带入上次的训练数据','quickChoice'):'')+
+  quickSport(){openSheet('记录运动',
+    row('scan','识别华为运动截图','在本机提取数据，核对后再保存','watchScan','','blue')+
+    row('stats','步行或跑步','手动选距离、时长和心率，查看对比','activityHub')+
+    (day===dateNow?row('play','临时练','套用模板或自选动作，带入上次的训练数据','quickChoice'):'')+
     row('note','补记单个动作','实际完成的组数、次数或负重','logPicker',day,'lilac')+
     row('walk','快走','时长、配速和心率','quickLog','walk')+
-    row('heart','其他有氧','骑车、跑步或体感游戏等','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
+    row('heart','其他有氧','骑车、体感游戏等','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
   quickLog(type){
     if(!canLog())return;
     const options=C.tasks(db,day).filter(t=>t.status==='open'&&t.type===type);

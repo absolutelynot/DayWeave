@@ -185,11 +185,19 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         // Android 13+ already displays a copy confirmation. No clipboard reads.
         @JavascriptInterface public int copyOrder(String text) {
-            if (!alive || text == null || text.isEmpty() || text.length() > 100) return 0;
+            return copyText("日循点单", text, 100);
+        }
+
+        @JavascriptInterface public int copyShopping(String text) {
+            return copyText("日循采购清单", text, 4096);
+        }
+
+        private int copyText(String label, String text, int max) {
+            if (!alive || text == null || text.isEmpty() || text.length() > max) return 0;
             try {
                 ClipboardManager clipboard = getSystemService(ClipboardManager.class);
                 if (clipboard == null) return 0;
-                clipboard.setPrimaryClip(ClipData.newPlainText("日循点单", text));
+                clipboard.setPrimaryClip(ClipData.newPlainText(label, text));
                 return Build.VERSION.SDK_INT >= 33 ? 2 : 1;
             } catch (RuntimeException unavailable) {
                 return 0;

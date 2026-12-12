@@ -288,14 +288,5 @@ Object.assign(actions,{
     confirmAction('跳过这个动作？','已完成的组会保留。跳过后也可以回清单手动补记。',()=>{
       transition(view,coach.skip(s.workout,coach.settings(db),s.guide,Date.now()));
     },'跳过');
-  },
-  testPoses(){
-    const names=['pull','push','squat','single','plank','walk'];
-    const extra={single:['单腿臀桥','屈一条腿悬空，另一脚靠近臀部踩地，抬髋时骨盆保持水平。若不稳或腿后侧紧张，退回双腿练习。'],
-      walk:['快走','抬头，肩颈放松，手臂自然摆动。先慢走，再按体感增速。']};
-    openSheet('测试动作图解',names.map(id=>{
-      const [name,help]=extra[id]||C.descriptions[id];
-      return `<div class="reading"><b>${name}</b>${poseArt(id)}<p>${esc(help)}</p></div>`;
-    }).join(''));
   }
 });

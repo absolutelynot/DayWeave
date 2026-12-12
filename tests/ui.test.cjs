@@ -126,7 +126,7 @@ test('the home meal matches its detail, portion changes use buttons and previews
 
 test('copyable merchant phrases are short and never include diary notes or arbitrary input',()=>{
   const app=launch();
-  assert.equal(app('Object.keys(foodSearchTerms).length'),30);
+  assert.equal(app('Object.keys(foodSearchTerms).length'),70);
   for(const id of app('K.recipes.filter(r=>r.slot==="main").map(r=>r.id)')){
     const value=app('foodSearchTerms["'+id+'"]');
     assert.ok(value&&value.length>=3&&value.length<16,id);

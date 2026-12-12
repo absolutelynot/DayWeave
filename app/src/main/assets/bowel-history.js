@@ -63,7 +63,7 @@ function bowelPlot(period,metric){
   const unit=metric==='score'?'分':metric==='minutes'?'分钟':'次';
   const explain={
     count:'0 表示已标记未排便，横线表示没记录。',
-    score:'每天已评分记录的平均分。横线表示没有可计分的记录。',
+    score:'按当天已评分记录取平均。已记时长按新规则调整，未记时长只算四项。横线表示没有可计分的记录。',
     minutes:'每天的平均分钟数，仅计算明确的 1–120 分钟。',
     hard:'每天记录的 1–2 型次数。横线表示未记录形状。',
     loose:'每天记录的 6–7 型次数。横线表示未记录形状。'
@@ -104,6 +104,7 @@ function bowelSummary(data,before){
     `<p class="b-compare">前 ${data.length} 天${before.logged?'有 '+before.logged+' 天记录':'暂无记录'}，有足够数据后显示对比。</p>`;
   return `<div class="b-stats">${details.map(([n,key,caption])=>`<div><small>${key}</small><b>${n==null?'—':n}</b><small>${caption}</small></div>`).join('')}</div>
     ${data.alerts.length?'<p class="b-exclude">有就医提示的日期不计入舒适度趋势和均值。</p>':''}
+    ${data.withDuration?`<p class="b-compare">记录了时长的 ${data.withDuration} 次中，${data.long} 次超过 10 分钟。</p>`:''}
     ${compare}<p class="caption">已标记未排便 ${data.absent} 天 · 未记录 ${data.length-data.logged} 天。均值只含有效样本，记录不全会影响比较。</p>`;
 }
 function bowelHistoryRows(data){

@@ -87,6 +87,10 @@ function commit(edit,options={}) {
   return true;
 }
 function openSheet(title,markup,onSubmit=null,style='') {
+  // Hide only the previous undo banner while editing a new sheet. Going back restores it
+  // if its normal timeout has not elapsed.
+  const pausedUndo=undoState&&notices.firstElementChild&&!notices.firstElementChild.hidden?notices.firstElementChild:null;
+  if(pausedUndo)pausedUndo.hidden=true;
   const previous=currentSheet();
   if(previous) previous.el.hidden=true;
   const panel=document.createElement('section');
@@ -107,13 +111,14 @@ function openSheet(title,markup,onSubmit=null,style='') {
       try {onSubmit(form);} catch(e){toast(e.message||'请检查输入');}
     }
   });
-  sheets.push({el:panel,form,focus});
+  sheets.push({el:panel,form,focus,pausedUndo});
   $('.sheet-top h2',panel).focus({preventScroll:true});
   return form;
 }
 function closeSheet() {
   const top=sheets.pop();
   if(!top) return;
+  if(top.pausedUndo)top.pausedUndo.hidden=false;
   if(top.onClose) top.onClose();
   top.el.remove();
   const previous=currentSheet();

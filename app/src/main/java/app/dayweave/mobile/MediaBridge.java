@@ -21,7 +21,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 final class MediaBridge {
-    private static final int REPORT=201, PHOTO=202, CAMERA=203, EXPORT=204, IMPORT=205;
+    private static final int REPORT=201, PHOTO=202, CAMERA=203, EXPORT=204, IMPORT=205, WATCH=206;
     private final MainActivity app;
     private final ExecutorService executor;
     private final File capture;
@@ -62,8 +62,8 @@ final class MediaBridge {
     @JavascriptInterface public void acceptShared(String kind) {
         Uri image=shared;
         shared=null;
-        if(image!=null && ("photo".equals(kind)||"report".equals(kind)))
-            process("photo".equals(kind)?PHOTO:REPORT,image);
+        if(image!=null && ("photo".equals(kind)||"report".equals(kind)||"watch".equals(kind)))
+            process("watch".equals(kind)?WATCH:"photo".equals(kind)?PHOTO:REPORT,image);
     }
     @JavascriptInterface public String list(){return images.list();}
     @JavascriptInterface public String keep(String id,String day,String kind){return images.keep(id,day,kind);}
@@ -84,11 +84,12 @@ final class MediaBridge {
                         intent.setClipData(ClipData.newRawUri("camera",uri));
                         app.startActivityForResult(intent,CAMERA);
                         break;
+                    case "watch":
                     case "report":
                     case "photo":
                         app.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
                                 .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
-                                "report".equals(type)?REPORT:PHOTO);
+                                "watch".equals(type)?WATCH:"report".equals(type)?REPORT:PHOTO);
                         break;
                     case "export":
                         app.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -107,7 +108,7 @@ final class MediaBridge {
         });
     }
     boolean result(int request,int code,Intent data) {
-        if(request<REPORT || request>IMPORT) return false;
+        if(request<REPORT || request>WATCH) return false;
         if(code!=Activity.RESULT_OK) {
             if(request==CAMERA && capture.exists()) capture.delete();
             return true;
@@ -121,7 +122,7 @@ final class MediaBridge {
     }
     private void process(int request,Uri uri) {
         if(!busy.compareAndSet(false,true)){app.emit("error","请等待上一份文件处理完成");return;}
-        app.emit("mediaBusy",request==REPORT?"正在本机识别报告…":"正在处理图片…");
+        app.emit("mediaBusy",request==REPORT?"正在本机识别报告…":request==WATCH?"正在本机识别运动截图…":"正在处理图片…");
         executor.execute(()->{
             Bitmap pic=null;
             try {
@@ -134,6 +135,15 @@ final class MediaBridge {
                     try(InputStream in=app.getContentResolver().openInputStream(uri)){
                         if (in==null) throw new IllegalStateException();
                         app.emit("mediaSuccess","已新增 "+images.importZip(in)+" 张图片，重复文件已跳过");
+                    }
+                } else if(request==WATCH) {
+                    try(InputStream in=app.getContentResolver().openInputStream(uri)){
+                        if(in==null)throw new IllegalStateException();
+                        JSONObject result=FitReader.workout(in,(part,parts)->
+                                app.emit("mediaBusy","本机识别运动图 · 第 "+part+" / "+parts+" 段"));
+                        app.emit("watch",result.toString());
+                    }catch(Exception | LinkageError | OutOfMemoryError ignored){
+                        app.emit("mediaError","未能识别运动图，请裁出数据卡片重试，或选择手动记录");
                     }
                 } else {
                     pic=images.read(uri);

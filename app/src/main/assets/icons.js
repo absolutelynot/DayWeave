@@ -1,6 +1,8 @@
 /* Small hand-drawn line icons share one stroke width and a 24-unit grid. */
 (function () {
   const paths = {
+    basket:'M3 9h18l-2.2 10H5.2L3 9ZM8 9l4-6 4 6M9 13l.4 3m5.6-3-.4 3',
+    book:'M12 6v15M3 4q5-1.5 9 2 4-3.5 9-2v14q-5-1.5-9 2-4-3.5-9-2V4Z',
     bowel:'M4.5 17V7a3.2 3.2 0 0 1 5.8-2 3.3 3.3 0 0 1 4.9.1A3 3 0 0 1 20.5 7v6a3 3 0 0 1-3.1 3H14a2 2 0 0 0-2 2v3M9 21v-3c0-3.4 2-5 5-5h3V8.5a3 3 0 0 1-4.2-.4A3 3 0 0 1 8 8.5V14a2 2 0 0 1-3.5 1.5',
     search:'M16.5 10a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM15 15l6 6',
     camera:'M4 7h3l2-3h6l2 3h3q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V9q0-2 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',

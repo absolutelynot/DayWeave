@@ -47,18 +47,24 @@ function quantityChoices(m){
   if(m.move&&Moves.get(m.move)?.db)return P.availableWeights(db,m.move).filter(n=>quantityValid(m,n));
   const unit=m.unit.split('/')[0],rest=/休息/.test(m.title);
   const list=unit==='组'?[1,2,3,4,5,6,7,8,9,10,11,12]:
+    m.name==='km'?[.5,1,1.5,2,3,4,5,6,8,10,15,20]:
+    m.name==='tail'?[0,5,10,15,20,25,30,35,40,45,50,55]:
     m.unit==='次/分'?[]:
-    unit==='次'?[0,1,2,3,4,5,6,8,10,12,15,20]:
+    ['次','对'].includes(unit)?[0,1,2,3,4,5,6,8,10,12,15,20]:
     unit==='秒'?m.name==='prep'?[0,3,5,10,15,20,25,30]:
       rest?[0,15,30,45,60,75,90,120,150,180,240,300]:
       [10,15,20,25,30,40,45,60,75,90,105,120]:
     unit==='分钟'?[5,10,12,15,20,25,30,35,40,45,60,90]:
+    ['个','页'].includes(unit)?[1,2,5,10,15,20,25,30,40,50,80,100]:
+    ['课','节'].includes(unit)?[1,2,3,4,5,6,8,10]:
     unit==='片'?[0,2,4,6,8,10,12,16]:
     m.name==='total'?[5,10,15,20,25,30,40,50]:[];
   return list.filter(n=>quantityValid(m,n));
 }
 function quantitySteps(m){
+  if(m.name==='steps')return [100,1];
   if(m.whole)return m.pace?[10,1]:[5,1];
+  if(m.name==='km')return [.1,.01];
   if(m.name==='weight')return [.1,.05];
   if(m.move||m.name==='handle'||m.name==='weights')return [.5,.25];
   if(m.unit==='cm')return [.5,.1];
@@ -107,6 +113,12 @@ function quantityIntervals(min,max,text=String){
 }
 function quantityControls(m){
   const v=m.value!=null?Math.abs(m.value):null;
+  // Split step counts into pairs of digits instead of a list with thousands of options.
+  if(m.name==='steps'){
+    return quantitySelect('tensThousands','万',quantityIntervals(0,Math.floor(m.max/10000)),Math.floor((v||0)/10000))+
+      quantitySelect('hundreds','千百位',quantityIntervals(0,99,C.pad),Math.floor((v||0)/100)%100)+
+      quantitySelect('units','十个位',quantityIntervals(0,99,C.pad),(v||0)%100);
+  }
   if(m.time){
     const mm=v==null?null:Math.floor(v/60),ss=v==null?null:v%60;
     return quantitySelect('minutes','分',quantityIntervals(0,Math.floor(m.max/60)),mm,'选分钟')+
@@ -135,7 +147,9 @@ function quantityControls(m){
 function updateQuantity(field){
   const {quantity:m,form}=currentSheet(),key=field.name;
   const get=k=>form.elements[k]?.value||'';
-  if(key==='block'){
+  if(m.name==='steps'){
+    m.value=Number(get('tensThousands'))*10000+Number(get('hundreds'))*100+Number(get('units'));
+  }else if(key==='block'){
     m.block=field.value===''?null:Number(field.value);m.value=null;
   }else if(key==='sign'){
     m.negative=field.value==='-1';
@@ -159,7 +173,7 @@ function drawQuantity(){
   const view=quantityString(current,m.pace)||'—';
   const invalid=current!=null&&!ready;
   const offsets=[-big,-small,small,big];
-  const hintText=m.pace?'按每公里用时选择分和秒':m.time?'选分和秒，填入后按秒记录':
+  const hintText=m.name==='steps'?'例如 12 345 步，依次选 1、23、45。':m.pace?'按每公里用时选择分和秒':m.time?'选分和秒，填入后按秒记录':
     m.last?'也可以点「以此微调」，再用加减号调整。':'选好数值后填入原表。';
   $('.q-display',form).innerHTML=`<div class="q-value"><strong>${view}</strong> ${esc(unit)}</div>
     <div class="q-changes">${offsets.map(delta=>{
@@ -184,7 +198,7 @@ function showQuantity(m){
   const {unit,last,field}=m;
   const options=quantityChoices(m),weight=m.move&&Moves.get(m.move)?.db;
   const prior=last?(last.date+(last.period==='morning'?' 晨起':last.period==='other'?' 其他时段':'')+' · '+quantityString(last.number,m.pace)+' '+unit):'';
-  const title=m.pace?'平均配速':m.title+(unit?' · '+unit:'');
+  const title=m.title+(!m.pace&&unit?' · '+unit:'');
   const label=weight?'已确认的单只重量':'常用值';
   const note=m.append?'请先核实单只哑铃含杆和卡扣的重量，再添加实际能安全使用的档位。':weight?'只选实际使用或已核实的单只重量，含杆和卡扣。其他数值也可选择或在原表手填。':'';
   const form=openSheet(title,`

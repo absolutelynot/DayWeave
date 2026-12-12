@@ -153,7 +153,7 @@ test('custom comfort is transparent, requires four observations, and ignores non
   assert.equal(B.comfort({...base,feeling:'mixed'}).value,null);
   assert.equal(B.comfort({...base,effort:'some'}).value,91);
   assert.equal(B.comfort({...base,shape:'1',effort:'hard',pain:'mild',feeling:'left'}).value,28);
-  for(const patch of [{minutes:0},{minutes:121},{amount:'large'},{odor:'foul'},{color:'yellow'}])
+  for(const patch of [{minutes:0},{minutes:10},{amount:'large'},{odor:'foul'},{color:'yellow'}])
     assert.equal(B.comfort({...base,...patch}).value,100);
   for(const [k,table] of Object.entries(B.pointTable))for(const [value,points] of Object.entries(table)){
     if(!B.signal({...base,[k]:value}))assert.equal(B.comfort({...base,[k]:value}).value,100-B.maxima[k]+points);
@@ -289,4 +289,99 @@ test('analytics include all events but keep gaps, duration bounds and category d
   assert.deepEqual(B.distribution(data,'time').bins.map(r=>r.count),[1,1,2,1]);
   assert.equal(B.period(d,at(-7),7).count,1);
   for(const n of [7,30,90])assert.equal(B.trend(B.period(d,today,n),'count').length,n);
+});
+
+test('the suggested entry explicitly uses common examples, never writes until confirmed',()=>{
+  const d=fresh(),before=JSON.stringify(d);
+  const plan=B.draft(d,today,'08:10','last',{});
+  assert.equal(plan.prior,null);
+  assert.deepEqual(Object.keys(plan.values).sort(),[...B.fields].sort());
+  assert.deepEqual(plan.values,{minutes:5,color:'brown',shape:'4',amount:'one',odor:'usual',
+    effort:'easy',feeling:'clear',pain:'none',blood:'none',sign:'none'});
+  assert.equal(B.comfort(plan.values).value,100);
+  assert.deepEqual(plan.verify,[]);
+  plan.values.shape='2';
+  assert.equal(B.usual.shape,'4');
+  assert.deepEqual(B.preset(d,today,'09:10','blank').values,{});
+  assert.equal(JSON.stringify(d),before);
+});
+
+test('prefill is chronological, independent, crosses absence markers, preserves explicit zero and ignores future observations',()=>{
+  const d=fresh();
+  const old=row(1,{time:'18:45',minutes:0,shape:'2',pain:'mild',color:'yellow',odor:'strong',amount:'tiny',blood:'trace',sign:'none'});
+  add(d,-3,old);zero(d,-2);zero(d,-1);
+  add(d,0,row(2,{time:'17:10',minutes:50}));
+  add(d,0,row(4,{time:'11:20',minutes:9,shape:'3'}));
+  const before=JSON.stringify(d);
+  const first=B.draft(d,today,'09:00','last',{});
+  assert.equal(first.prior.date,at(-3));
+  assert.equal(first.values.minutes,0);
+  assert.equal(first.values.shape,'2');
+  assert.equal(first.values.color,'yellow');
+  assert.equal(first.values.odor,'strong');
+  assert.equal(first.values.amount,'tiny');
+  assert.equal(first.values.blood,'trace');
+  assert.deepEqual(first.verify,['pain','blood']);
+  assert.equal(B.comfort(first.values).value,null);
+  assert.ok(!('id' in first.values)&&!('time' in first.values));
+  first.values.minutes=79;first.prior.entry.minutes=16;
+  assert.equal(JSON.stringify(d),before);
+  const corrected=B.draft(d,today,'11:20','last',{color:'brown',minutes:0,pain:null});
+  assert.equal(corrected.values.minutes,0);
+  assert.equal(corrected.values.shape,'3');
+  assert.ok(!('pain' in corrected.values));
+  assert.equal(corrected.values.color,'brown');
+  assert.deepEqual(corrected.verify,[]);
+  assert.equal(B.preset(d,today,'17:11').values.minutes,50);
+  assert.equal(B.preset(d,at(-3),'18:00').prior,null);
+  assert.equal(B.preset(d,at(-3),'18:00').values.minutes,5);
+  assert.equal(B.preset(d,at(-1),'18:00','usual').values.minutes,5);
+  assert.equal(B.previous(d,today,'bad-time'),null);
+  const some=B.draft(d,today,'09:10','last',{pain:'none',blood:null,amount:'one'});
+  assert.deepEqual(some.verify,[]);
+  assert.equal(some.values.minutes,0);
+  assert.equal(some.values.amount,'one');
+  const saved={...some.values,time:'09:10',id:'b_fresh'};
+  add(d,0,saved);assert.equal(B.list(d,today).length,3);
+  assert.equal(B.previous(d,today,'09:15').entry.id,'b_fresh');
+  assert.deepEqual(B.find(d,at(-3),old.id),old);
+  B.remove(d,today,'b_fresh');
+  assert.equal(B.previous(d,today,'09:15').entry.id,old.id);
+});
+test('a partial record does not turn into invented history, common examples can be cleared',()=>{
+  const d=fresh(),partial={time:'01:23',minutes:15,id:'b_single'};
+  add(d,0,partial);
+  const prior=B.draft(d,today,'02:00','last',{});
+  assert.deepEqual(prior.carried,['minutes']);
+  assert.equal(prior.values.minutes,15);
+  assert.equal(prior.fallback.length,9);
+  assert.equal(B.comfort(prior.values).value,95);
+  const blank=B.draft(d,today,'02:00','blank',{shape:'2'});
+  assert.deepEqual(blank.values,{shape:'2'});
+  assert.equal(B.comfort(blank.values).value,null);
+  assert.deepEqual(B.list(d,today),[partial]);
+});
+test('time cost starts after ten minutes, caps at fifteen points and never rewards speed or suppresses risk prompts',()=>{
+  const d=fresh(),long=row(1,{minutes:16});add(d,0,long);
+  const before=JSON.stringify(d);
+  for(const [minutes,cost] of [[0,0],[1,0],[5,0],[10,0],[11,5],[15,5],[16,10],[20,10],[21,15],[120,15],[121,15]]){
+    const record=row(2,{minutes});
+    const score=B.comfort(record);
+    assert.equal(score.base,100);
+    assert.equal(score.cost,cost);
+    assert.equal(score.value,100-cost);
+    assert.equal(B.comfort({...record,shape:'1',effort:'hard',feeling:'urge',pain:'medium'}).value,18-cost);
+    assert.equal(B.comfort({...record,blood:'visible'}).value,null);
+    assert.equal(B.comfort({...record,feeling:'mixed'}).value,null);
+  }
+  assert.equal(B.comfort(row('old')).cost,null);
+  const result=B.period(d,today,7);
+  assert.equal(result.average,90);
+  assert.equal(B.trend(result,'score').at(-1).value,90);
+  assert.equal(result.long,1);assert.equal(result.withDuration,1);
+  assert.equal(before,JSON.stringify(d));
+  add(d,0,row(2,{minutes:0}));add(d,0,row(3));add(d,-1,row(4,{minutes:121}));
+  const period=B.period(d,today,7);
+  assert.equal(period.timed,1);assert.equal(period.withDuration,3);assert.equal(period.long,2);
+  assert.equal(period.average,94);
 });

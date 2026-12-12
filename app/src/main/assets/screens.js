@@ -33,6 +33,7 @@ function taskBadge(task,size=22) {
 function taskSummary(t){
   const e=t.entry;
   if(t.status==='skip') return e.note||'已跳过，不计入进度';
+  if(t.type==='study')return studySummary(t);
   if(e.activity) {
     const left=DayCoach.remaining(e.activity,Date.now());
     return (left===0?'计时到点，确认实际时长':(e.activity.paused?'已暂停':'计时中')+' · 目标 '+(e.activity.duration/60)+' 分钟');
@@ -51,6 +52,7 @@ function taskSummary(t){
   if(t.type==='meal'&&!e.note&&!e.choice&&page==='home'&&day===dateNow){
     const idea=mealIdea(t,day);if(idea)return idea;
   }
+  if(e.wear)return watchBrief(e.wear);
   if(e.minutes) return e.minutes+' 分钟'+(e.pace?' · '+e.pace+' / 公里':'')+(e.hr?' · '+e.hr+' 次/分':'');
   return [e.choice,e.note].filter(Boolean).join(' · ') || (e.foods||[]).join('、') || t.hint || C.types[t.type][0];
 }
@@ -58,7 +60,7 @@ function taskRow(t,next) {
   const done=t.status==='done', skipped=t.status==='skip';
   const label=(done?'撤销打卡':skipped?'取消跳过':'完成')+' '+t.title;
   return `<div class="task ${t.status} ${next?'next':''}">
-    ${button(taskBadge(t)+`<span class="task-info"><span class="task-top"><b>${esc(t.title)}</b><time>${esc(t.time)}</time></span>
+    ${button(taskBadge(t)+`<span class="task-info"><span class="task-top"><b>${esc(t.title)}</b><time>${esc(studyHeader(t))}</time></span>
       <span class="summary">${esc(taskSummary(t))}</span></span>`,'task',t.id,'task-body')}
     ${day>dateNow ? symbol('right','task','查看安排',t.id,'future') :
       button(`<span class="check">${done?I('check',17,2.6):skipped?I('minus',15):''}</span>`,'tick',t.id,'tick','',label)}
@@ -72,7 +74,7 @@ function homeView() {
   const mainDate=button(`<img src="mark.svg" alt="" width="31" height="31"><span>${C.shortDay(day)}</span>${I('down',16,2.4)}<small>${C.weekName(day)}</small>`,'calendar','','date-trigger','','选择日期，当前为'+asDate(day));
   const tools=(now?'':button('今天','now','','pill'))+symbol('calendar','calendar','日历')+
     symbol('bell','notices','提醒设置','',db.settings.notifications?'lit':'');
-  const nextText=next?(future?'首项':now && next.time>=C.stamp()?'接下来':'待完成')+' · '+next.title :
+  const nextText=next?(next.free?'随时':future?'首项':now && next.time>=C.stamp()?'接下来':'待完成')+' · '+next.title :
      list.length ? (summary.done?'计划已收尾':'今天留白') : '添加安排';
   const cards=(filter==='open'?list.filter(t=>t.status==='open'):list);
   return `<header class="home-top">${mainDate}<div class="tools">${tools}</div></header>
@@ -86,7 +88,7 @@ function homeView() {
     ${future?'':foodStrip(day)}
     ${data.test?`<div class="card compact test-teaser">${row('target','体能测试','查看数据与动作反馈','test','','lilac')}</div>`:''}
     ${sub(now?'今日日程':future?'日程预览':'当日日程',future?linkBtn('添加安排','newTask'):segment([['all','全部'],['open','待完成']],filter,'filter'))}
-    <div class="task-list">${cards.map(t=>taskRow(t,next && next.id===t.id && now)).join('') ||
+    <div class="task-list">${studyGroup(cards,now&&next?.id) ||
       (list.length ? empty('check','暂时没有待办','可以回看已完成和跳过的安排。',button('查看全部','filter','all','secondary')) :
         empty('calendar',day<db.settings.start?'这天还没有日程':'给这天留点空间','可以单独记录一次活动，或添加一项安排。',button('添加','add','','secondary')))}</div>
     ${summary.skipped?`<p class="caption">跳过 ${summary.skipped} 项，未计入进度</p>`:''}
@@ -100,14 +102,15 @@ function planView(){
    `${trainingBoard()}
     <div class="card compact guide-links">${weightSchedule()}
       ${row('bowl','点餐灵感','按偏好选午晚餐，调整份量和每日营养目标','food','','apricot')}
+      ${row('book','学习安排','随时阅读，或把背单词和口语放到同一项日程下','studySetup','','blue')}
       ${row('timer','跟练设置','组数、次数或时长、休息与倒计时提醒','coachSettings')}</div>
     ${sub('重复日程',linkBtn('添加','newRoutine'))}
     <div class="card compact routine-list">${rules.map(r=>button(taskBadge(r,20)+
-      `<span class="row-text"><b>${esc(r.title)}</b><small>${repeatText(r)}${r.type==='gym'&&r.template?' · '+esc(W.title(db,r.template)):''}${r.from>dateNow?' · '+C.shortDay(r.from)+'起':''}</small></span><time>${r.time}</time>${arrow()}`,'editRule',r.id,'row',r.from)).join('') ||
+      `<span class="row-text"><b>${esc(r.title)}</b><small>${repeatText(r)}${r.type==='gym'&&r.template?' · '+esc(W.title(db,r.template)):''}${r.from>dateNow?' · '+C.shortDay(r.from)+'起':''}</small></span><time>${esc(studyHeader(r))}</time>${arrow()}`,'editRule',r.id,'row',r.from)).join('') ||
        empty('repeat','还没有重复日程','点击添加，设定每周重复的任务。')}</div>
     <p class="caption">单次安排请在「今天」中点选对应日期查看。</p>`;
 }
-function lineGraph(points) {
+function lineGraph(points,formatTick=n=>formatted(n,1)) {
   if(!points.length) return empty('stats','这段时间还没有记录','添加一次测量，开始观察变化。',button('记录测量','measureNow','','secondary'));
   const from=points[0].day,until=points[points.length-1].day;
   const values=points.map(p=>p.value), hi=Math.max(...values),lo=Math.min(...values);
@@ -118,7 +121,7 @@ function lineGraph(points) {
   const pointsText=pos.map(p=>p.join(',')).join(' ');
   return `<svg class="trend" viewBox="0 0 312 141" aria-label="实测值趋势" role="img">
     <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5EAF89" stop-opacity=".25"/><stop offset="1" stop-color="#5EAF89" stop-opacity="0"/></linearGradient></defs>
-    ${[0,.5,1].map(t=>`<text x="0" y="${14+t*105}">${formatted(max-(max-min)*t,1)}</text><path d="M42 ${10+t*105}H304" stroke="#E5EAE3" stroke-dasharray="4 4"/>`).join('')}
+    ${[0,.5,1].map(t=>`<text x="0" y="${14+t*105}">${formatTick(max-(max-min)*t)}</text><path d="M42 ${10+t*105}H304" stroke="#E5EAE3" stroke-dasharray="4 4"/>`).join('')}
     <polygon fill="url(#fill)" points="${pos[0][0]},115 ${pointsText} ${pos[pos.length-1][0]},115"/>
     <polyline fill="none" stroke="#187258" stroke-width="2.4" stroke-linejoin="round" points="${pointsText}"/>
     ${pos.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${pos.length>40?2:3.7}" fill="white" stroke="#187258" stroke-width="2"/>`).join('')}
@@ -157,10 +160,12 @@ function recordsView() {
     <div class="card compact guide-links">
       ${row('scan','Fitdays 报告',days.find(d=>db.days[d].measure && db.days[d].measure.report)?'最近一次 · '+days.find(d=>db.days[d].measure && db.days[d].measure.report):'从报告图导入体重和身体成分','reportList','','blue')}
       ${row('photos','照片与对比','同角度并排或滑动查看','album')}
-      ${row('target','体能测试',days.find(d=>db.days[d].test)?'最近一次 · '+days.find(d=>db.days[d].test):'记录力量、快走和动作反馈','tests','','lilac')}</div>
+      ${row('target','体能测试',days.find(d=>db.days[d].test)?'最近一次 · '+days.find(d=>db.days[d].test):'选测 12 个项目，查看单项变化','tests','','lilac')}</div>
+    ${activitySection()}
     ${foodSection()}
     ${bowelSection()}
     ${progressSection()}
+    ${studySection()}
     ${sub('打卡历史',linkBtn('按日期查看','calendar'))}
     <div class="card compact">${days.slice(0,10).map(historicRow).join('') ||
       empty('calendar','从第一次打卡开始','完成日程或添加测量后，就能在这里回看。')}</div>

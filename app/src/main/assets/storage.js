@@ -18,8 +18,21 @@
       opt(obj,key,v=>num(v,a,b) && (spec!==C.testFields || Number.isInteger(v)));
   };
 
+  const Activity=typeof module==='undefined'?root.DayActivity:require('./activity.js');
+  const Study=typeof module==='undefined'?root.DayStudy:require('./study.js');
+  function studyData(item,type){
+    if(type!=='study'){ok(item.study===undefined&&item.amount===undefined);return;}
+    const value=item.study;
+    ok(C.isObject(value),'学习项目格式有误');
+    fields(value,['subject','mode','parent']);
+    ok(typeof value.subject==='string'&&C.has(Study.subjects,value.subject)&&['with','free','clock'].includes(value.mode));
+    ok(value.mode==='with'?id(value.parent)&&value.parent!==item.id:value.parent===undefined);
+    ok(!item.alert||value.mode==='clock');
+    opt(item,'amount',v=>Number.isInteger(v)&&num(v,1,9999));
+  }
   function validateRule(r) {
-    fields(r,['id','type','time','title','hint','days','from','until','slot','alert','extra','every','minutes','template']);
+    fields(r,['id','type','time','title','hint','days','from','until','slot','alert','extra','every','minutes','template','study']);
+    studyData(r,r.type);
     ok(id(r.id) && C.has(C.types,r.type) && C.validTime(r.time) && C.validDate(r.from));
     ok(str(r.title,36) && r.title.trim() && str(r.hint,160));
     ok(typeof r.days==='string' && /^[1-7]{1,7}$/.test(r.days) && new Set(r.days).size===r.days.length);
@@ -32,7 +45,8 @@
   }
 
   function validateTest(t) {
-    checkData(t,C.testFields,['unstable','backTired','pace','walkStart','notes','squatNote','bridgeNote','plankNote','walkNote']);
+    checkData(t,C.testFields,['unstable','backTired','pace','walkStart','notes','squatNote','bridgeNote','plankNote','walkNote','wear']);
+    if(t.wear!==undefined)Activity.validate(t.wear,t,true);
     ok(Object.keys(C.testFields).some(k=>C.has(t,k)),'请至少填写一项测试结果');
     opt(t,'pace',C.validPace); opt(t,'walkStart',C.validTime);
     opt(t,'unstable',flag); opt(t,'backTired',flag);
@@ -52,7 +66,9 @@
   }
   function validateEntry(e) {
     fields(e,['kind','title','hint','time','slot','status','note','choice','foods','plate','minutes','hr','pace','feel',
-      'workout','updated','timerEnd','timerLeft','guide','activity','singleLog','adHoc']);
+      'workout','updated','timerEnd','timerLeft','guide','activity','singleLog','adHoc','study','amount','wear']);
+    studyData(e,e.kind);
+    if(e.wear!==undefined)Activity.validate(e.wear,e);
     ok(C.has(C.types,e.kind) && str(e.title,36) && e.title.trim() && str(e.hint,256) && C.validTime(e.time));
     ok(['open','done','skip'].includes(e.status));
     opt(e,'slot',v=>['','main','breakfast','snack'].includes(v));
@@ -245,6 +261,7 @@
           else for(const k of C.tapeKeys)if(m[k]==null && other[k]!=null)merged.measure[k]=other[k];
         }
         next.days[day]=merged;
+        if(incomingDay.test?.wear)Activity.mergeWalk(next,day,local,incomingDay);
       }
       if(current.reference) next.reference=C.clone(current.reference);
       if(current.settings.nutrition)next.settings.nutrition=C.clone(current.settings.nutrition);
@@ -263,8 +280,17 @@
       }
       if(current.settings.strength)next.settings.strength={...(next.settings.strength||{}),...C.clone(current.settings.strength)};
       if(current.settings.dumbbell)next.settings.dumbbell=true;
+      // Keep the user's own study schedules when a plan supplies the same daily preset.
+      const owned=new Set(current.routines.filter(r=>r.type==='study').map(r=>r.id));
+      const replaceable=incoming.routines.filter(x=>x.type==='study'&&x.from!==x.until&&
+        (owned.has(x.id)||current.routines.some(r=>r.id.startsWith('r')&&r.from!==r.until&&(!r.until||r.until>=x.from)&&
+          (r.type==='study'?r.study.subject:r.type==='life'?Study.detect(r.title):null)===x.study.subject))&&
+        (owned.has(x.id)||!Object.values(next.days).some(v=>v.entries?.[x.id])));
+      const replaced=new Set(replaceable.map(x=>x.id));
+      next.routines=next.routines.filter(x=>!replaced.has(x.id));
       for(const r of current.routines) {
-        if(r.id.startsWith('r') && !next.routines.some(x=>x.id===r.id&&x.from===r.from) && !incoming.routines.some(x=>x.id===r.id))
+        if((r.id.startsWith('r')||owned.has(r.id))&&!next.routines.some(x=>x.id===r.id&&x.from===r.from)&&
+          (replaced.has(r.id)||!incoming.routines.some(x=>x.id===r.id)))
           next.routines.push(C.clone(r));
       }
     }

@@ -5,10 +5,10 @@ const defaultFinish={close:'all',message:'打卡成功',undo:true};
 function toggleTask(t) {
   if(!t||!canLog()) return;
   if(t.status!=='open') {
-    const reset=t.archived || (!t.entry.plate && !t.entry.note && !t.entry.workout && !t.entry.minutes && !t.entry.choice &&
+    const reset=t.archived || (!t.entry.amount && !t.entry.plate && !t.entry.note && !t.entry.workout && !t.entry.minutes && !t.entry.choice &&
       !(t.entry.foods||[]).length)?null:{status:'open',timerEnd:undefined,timerLeft:undefined};
     record(t,reset,{message:t.status==='skip'?'已恢复安排':t.archived?'已移除记录':'已撤销打卡',undo:true});
-  } else if(['life','meal','rest'].includes(t.type)) {
+  } else if(['life','meal','rest','study'].includes(t.type)) {
     record(t,{status:'done'},{message:'已完成 · '+t.title,undo:true});
   } else openTask(t);
 }
@@ -23,7 +23,7 @@ function taskFoot(t,title='完成打卡') {
     button(t.status==='skip'?'取消跳过':t.status==='done'?'撤销打卡':'跳过','skip',t.id,'secondary'));
 }
 function taskHead(t) {
-  return `<div class="task-banner">${taskBadge(t)}<div><b>${asDate(day)} · ${t.time}</b><p>${esc(t.hint||C.types[t.type][0])}</p></div></div>`;
+  return `<div class="task-banner">${taskBadge(t)}<div><b>${asDate(day)} · ${esc(t.withTitle?'随 '+t.withTitle:studyHeader(t))}</b><p>${esc(t.hint||C.types[t.type][0])}</p></div></div>`;
 }
 function openTask(t) {
   if(!t)return;
@@ -33,6 +33,7 @@ function openTask(t) {
     return;
   }
   if(t.type==='weigh'||t.type==='tape') return measureSheet(day,t);
+  if(t.type==='study') return studyDetail(t);
   if(t.type==='gym') return gymSheet(t);
   if(t.type==='meal') return mealSheet(t);
   if(t.type==='walk'||t.type==='aerobic') return walkSheet(t);
@@ -42,8 +43,10 @@ function openTask(t) {
 }
 function walkSheet(t) {
   const e=t.entry, walking=t.type==='walk';
+  if(e.wear)return activityForm({date:day,id:t.id,data:e.wear,note:e.note,feel:e.feel});
   const minutes=walking?C.walkTarget(db,day):(t.minutes||20);
   const form=openSheet(t.title,taskHead(t)+hint(walking?'先慢走，能说话但不太能唱歌可作为中等强度参考。根据体感调整，心率仅作记录。':'选择喜欢的活动，按体感调整时长和强度。','heart')+
+    (!e.activity?`<div class="w-links">${row('scan','使用华为运动截图','读取距离、时长、心率和配速','watchScan','','blue')}${button('手动记距离与秒数','activityManual',walking?'walk':'run','inline')}</div>`:'')+
     ((day===dateNow && t.status==='open')||e.activity?'<div id="cardio-clock"></div>':'')+
     (walking?poseArt('walk'):'')+
     `<div class="two">${numeric('minutes',walkNumbers.minutes,e.minutes,'1')}${numeric('hr',walkNumbers.hr,e.hr,'1')}</div>
@@ -90,49 +93,9 @@ function changeRecordDate(date,which){
       if(which==='measure')measureSheet(value);else openTest(value);
     });
 }
-function openTest(date=day) {
-  if(date>dateNow)return;
-  const t=C.dayData(db,date).test||{};
-  const fields=(...keys)=>'<div class="two">'+keys.map(k=>numeric(k,C.testFields[k],t[k],'1')).join('')+'</div>';
-  openSheet('体能测试',`<div class="flex form-date"><b>${date} · ${C.weekName(date)}</b>${linkBtn('换日期','testDate',date)}</div>
-    ${hint('可以只记已测项目。以动作稳定为先，出现不适就停。不同次测试尽量保持相同条件。','target','lilac')}
-    ${button(I('photos',16)+' 查看测试动作图解','testPoses','','inline')}
-    <h3>上肢与深蹲</h3>${fields('pull','push','squat','squatHR')}
-    ${area('squatNote','深蹲感受',t.squatNote)}
-    <h3>臀桥与核心</h3>${fields('bridgeL','bridgeR')}
-    ${toggle('unstable','骨盆不稳或腿后侧过度发力',t.unstable)}
-    ${area('bridgeNote','左右侧感受',t.bridgeNote)}
-    ${fields('plank','plankHR')}
-    ${toggle('backTired','支撑时腰累或动作不稳',t.backTired)}
-    ${area('plankNote','平板支撑感受',t.plankNote)}
-    <h3>快走</h3>${fields('walkMinutes','walkHR')}
-    <div class="two">${input('walkStart','开始时间',t.walkStart,'time')+paceField('平均配速',t.pace)}</div>
-    ${area('walkNote','步行感受',t.walkNote)}
-    <h3>测试条件</h3>${fields('interval')}
-    ${area('notes','其他说明',t.notes)}
-    ${hint('测试中的快走时长会计入有氧统计。同一次快走请只记录一处。','info')}
-    ${submit('保存测试',Object.keys(t).length?button('删除','deleteTest',date,'secondary red'):'')}`, f=>{
-      const value=readNumbers(f,C.testFields);
-      value.unstable=checked(f,'unstable'); value.backTired=checked(f,'backTired');
-      copyTextFields(value,f,['squatNote','bridgeNote','plankNote','walkNote','notes','walkStart','pace']);
-      if(value.pace){value.pace=value.pace.replace('：',':');if(!C.validPace(value.pace))throw new Error('请检查平均配速，格式为 分:秒');}
-      S.validateTest(value);
-      commit(d=>{C.ensureDay(d,date).test=value;},{close:'all',reward:true,message:'测试已保存，建议已更新',undo:true});
-    });
-  currentSheet().quantityContext={date,kind:'test'};
-}
-function listTests(){
-  const dates=C.recordDays(db,dateNow).filter(d=>db.days[d].test);
-  openSheet('体能测试',button(I('plus',18)+' 记录测试','datedTest',dateNow,'primary block')+
-    dates.map(d=>{
-      const t=db.days[d].test;
-      const title=['pull','push','squat','plank','walkMinutes'].filter(k=>t[k]!=null).map(k=>C.testFields[k][0]+' '+t[k]+C.testFields[k][1]).join(' · ');
-      return row('target',d,title||'查看详情','datedTest',d,'lilac');
-    }).join('')+hint('点击日期查看或修改测试。记录只用来调整起步难度和下次建议。','info'));
-}
 Object.assign(actions,{
   measure:()=>measureSheet(day),measureHelp,measureDate:d=>changeRecordDate(d,'measure'),
-  testDate:d=>changeRecordDate(d,'test'),memo:memoSheet,test:()=>openTest(),tests:listTests,
+  testDate:d=>changeRecordDate(d,'test'),memo:memoSheet,test:()=>openTest(),tests:()=>listTests(),
   fillMinutes(v){currentSheet().form.elements.minutes.value=v;},
   skip(id) {
     const t=currentTask(id);

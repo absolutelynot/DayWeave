@@ -71,6 +71,7 @@ function foodOffer(state,guide=false){
     <h2>${esc(r.name)}</h2>
     <p>${esc(portionHint(plate,pref,6))}</p>
     ${foodOrderNote(r,note+r.note)}
+    ${recipeLink(plate)}
     <div class="f-offer-bottom"><span><b>${foodEnergy(v)}</b><small>份量浮动约 ${fnum(N.macros(plate,-1).kcal)}–${fnum(N.macros(plate,1).kcal)} 千卡</small></span>
       ${button(label+arrow(15),'foodUse','','primary')}</div>
     <div class="f-recipe-macros">${foodTerms(v)}</div>
@@ -125,6 +126,7 @@ function foodOptionsBlock(state,plate){
     </div>
     ${alerts?hint('含有你目前回避的食材或辣度。请核对后再记录。','info','apricot'):''}
     ${note&&!alerts?foodOrderNote(K.lookup[plate.dish],note):''}
+    ${alerts?'':recipeLink(plate)}
     ${state.base.parts.length?`<div class="f-adjust">
       <div><b>整餐份量</b>${foodChoices(factors,state.size,'foodSize')}</div>
       ${hasOil?`<div><b>烹调油<small>${fnum(oil,1)} g</small></b>${foodChoices([[0,'不加'],[.5,stored?'减半':'少油'],[1,stored?'原量':'正常'],[1.5,'加量']],changed('oil')?'':state.oil,'foodOil')}</div>`:''}
@@ -242,7 +244,9 @@ function drawDiningGuide(renew=true){
   const {form,guideFood:s}=currentSheet();
   if(renew)foodRoll(s,true);
   $('.body',form).innerHTML=`<div class="flex f-top">${segment([['lunch','午餐'],['dinner','晚餐']],s.kind,'foodGuideKind')+linkBtn('饮食偏好','foodPrefs')}</div>
+    ${button(I('search',16)+'搜索套餐与做法','foodMenu','','secondary block k-launch')}
     ${foodOffer(s,true)}
+    ${kitchenLinks()}
     <div class="f-guide-note">
       ${s.t.archived?'当前没有空白餐次。选择后可以另记一餐，不会覆盖已有记录。':'选择后核对份量，点「先选好」可暂存，吃完再确认。'}
       食物过敏时请先核实实际配料。</div>

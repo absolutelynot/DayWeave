@@ -6,7 +6,7 @@
     meal: ['饮食', 'bowl', 'apricot'], walk: ['快走', 'walk', 'mint'],
     gym: ['力量', 'dumbbell', 'lilac'], aerobic: ['有氧', 'heart', 'mint'],
     weigh: ['称重', 'scale', 'blue'], tape: ['围度', 'ruler', 'blue'],
-    life: ['生活', 'leaf', 'sand'], rest: ['恢复', 'wind', 'mint']
+    study: ['学习', 'book', 'blue'], life: ['生活', 'leaf', 'sand'], rest: ['恢复', 'wind', 'mint']
   };
   const metrics = {
     weight: ['体重', 'kg', 15, 450], fat: ['体脂率', '%', 1, 90],
@@ -42,6 +42,10 @@
     squat: ['徒手深蹲', '次', 0, 1000], squatHR: ['深蹲最高心率', '次/分', 25, 260],
     bridgeL: ['左腿单腿臀桥', '次', 0, 500], bridgeR: ['右腿单腿臀桥', '次', 0, 500],
     plank: ['平板支撑', '秒', 0, 7200], plankHR: ['平板最高心率', '次/分', 25, 260],
+    incline: ['上斜俯卧撑', '次', 0, 500], chair30: ['30 秒坐站', '次', 0, 60],
+    doubleBridge: ['双腿臀桥', '次', 0, 500], heelRaise: ['扶稳提踵', '次', 0, 500],
+    deadbug: ['死虫式', '对', 0, 300],
+    balanceL: ['左脚支撑', '秒', 0, 30], balanceR: ['右脚支撑', '秒', 0, 30],
     interval: ['项目间休息', '秒', 0, 3600],
     walkMinutes: ['快走时长', '分钟', 1, 1440], walkHR: ['快走参考心率', '次/分', 25, 260]
   };
@@ -159,7 +163,7 @@
   }
 
   function wasStrength(d) {
-    return Boolean(d.test && ['pull','push','squat','plank','bridgeL','bridgeR'].some(k => d.test[k] > 0)) ||
+    return Boolean(d.test && ['pull','push','squat','plank','bridgeL','bridgeR','doubleBridge','incline','deadbug','chair30','heelRaise'].some(k => d.test[k] > 0)) ||
       Object.values(d.entries||{}).some(e => e.kind === 'gym' && (e.status === 'done' ||
         (e.workout && e.workout.some(ex => ex.sets.some(s=>s.done)))));
   }
@@ -211,12 +215,22 @@
       if (e.title) {
         type=e.kind; title=e.title; hint=e.hint||hint;
       }
-      return {...r, type, title, hint, time:e.time||r.time, entry:e, status:e.status||'open'};
-    }).sort((a,b)=>a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
+      const task={...r,type,title,hint,time:e.time||r.time,entry:e,status:e.status||'open'};
+      if(type==='study'){
+        task.study=e.study||r.study;
+        const parent=task.study.mode==='with'&&rules.find(x=>x.id===task.study.parent&&x.type!=='study'&&!x.archived);
+        if(parent){
+          task.host=parent.id;task.withTitle=parent.title;
+          task.time=saved[parent.id]?.time||parent.time;
+        }else if(task.study.mode!=='clock'){task.free=true;task.time='23:59';}
+      }
+      return task;
+    }).sort((a,b)=>Number(!!a.free)-Number(!!b.free)||a.time.localeCompare(b.time)||
+      Number(!!a.host)-Number(!!b.host)||a.id.localeCompare(b.id));
   }
   function entryFor(task, patch) {
     const {id,type,title,hint,time,slot,entry} = task;
-    return {kind:type,title,hint,time,slot:slot||'',status:'open',...entry,...patch};
+    return {kind:type,title,hint,time,slot:slot||'',status:'open',...(type==='study'?{study:clone(task.study)}:{}),...entry,...patch};
   }
   function count(list) {
     const done=list.filter(t=>t.status==='done').length;
@@ -226,7 +240,7 @@
   }
   function nextTask(list, time) {
     const open = list.filter(t=>t.status==='open');
-    return open.find(t=>t.time>=time) || open[0];
+    return open.find(t=>!t.free&&t.time>=time)||open[0];
   }
   function reminders(db,first=today(),n=35) {
     if (!db.settings.notifications) return [];
@@ -234,7 +248,7 @@
     for (const day of span(first,n)) {
       const saved = entries(db,day);
       for (const r of routinesFor(db,day)) {
-        if (r.alert && (!saved[r.id] || saved[r.id].status === 'open') &&
+        if (r.alert && (r.type!=='study'||r.study.mode==='clock') && (!saved[r.id] || saved[r.id].status === 'open') &&
           !(r.type==='gym' && needsRecovery(db,day))) times.add(day+'T'+r.time);
       }
     }

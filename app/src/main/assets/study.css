@@ -1,0 +1,24 @@
+.s-linked{border-radius:20px;background:white;border:1px solid #dce9e5;box-shadow:var(--shadow);overflow:hidden}
+.s-linked .task{border:0;box-shadow:none;border-radius:0}
+.s-pair{background:#f1f7f8;padding-left:19px}
+.s-pair .task{min-height:55px;background:none}
+.s-pair .task+.task{border-top:1px solid #dfeaed}
+.s-pair .task-body{padding:9px 0;gap:10px}
+.s-pair .task-top b{font-size:15px}
+.s-pair .task-top time,.s-pair .summary{color:#526f7d;font-size:12px}
+.s-pair .badge{width:33px;height:33px;background:#dceef4;border-radius:12px}
+.s-pair .badge svg{width:18px;height:18px}
+.s-pair .task.done .summary{color:#647875}
+.s-any{display:flex;align-items:center;gap:7px;color:#426a79;margin:9px 2px 0;font-weight:650;font-size:15px}
+.s-any span{font-weight:400;font-size:12px;margin-left:auto;color:var(--sub)}
+.s-setup{border-radius:16px;background:#f2f7f8;color:#254d60;padding:6px 14px;margin:14px 0 4px}
+.s-setup:empty{display:none}
+.s-setup div{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;font-size:14px}
+.s-setup div+div{border-top:1px solid #dfeaed}
+.s-setup small{font-size:13px;text-align:right;overflow-wrap:anywhere;color:#426675}
+.s-setup b{flex:none}
+.s-options .s-extra{margin-top:14px}
+#study-fields .chips+span{display:block;margin-top:14px}
+#study-fields .field{margin-top:12px}
+#study-fields .s-note{margin-bottom:0}
+.s-options .bottom-actions{margin-bottom:0}

@@ -8,7 +8,17 @@ const foodSearchTerms={
   noodles:'番茄牛肉米线',chickenNoodle:'菌菇鸡丝米线',spicyNoodle:'肉丝米粉',eggNoodle:'番茄鸡蛋面',
   sobaTofu:'荞麦面轻食',shrimpPasta:'番茄虾仁意面',caesarBowl:'凯撒鸡胸沙拉',shrimpSalad:'鲜虾藜麦碗',
   veganSalad:'豆腐南瓜轻食',eggSalad:'金枪鱼沙拉',cheeseburger:'芝士牛肉堡',chickenBurger:'烤鸡腿堡',
-  crispy:'香酥鸡排堡',tunaToast:'金枪鱼三明治'
+  crispy:'香酥鸡排堡',tunaToast:'金枪鱼三明治',
+  sproutPork:'豆芽炒肉丝饭',sproutEgg:'醋溜豆芽炒蛋饭',soySproutBeef:'黄豆芽牛肉饭',sproutGlass:'黄豆芽肉末粉丝煲',
+  melonSoup:'冬瓜虾仁豆腐汤',radishSoup:'萝卜牛肉汤',luffaEgg:'丝瓜炒蛋饭',zucchiniEgg:'西葫芦炒蛋饭',
+  auberginePork:'肉末蒸茄子饭',tomatoBeef:'番茄土豆牛肉饭',garlicBeef:'黑椒芦笋牛柳饭',cauliPork:'干锅花菜肉片饭',
+  cabbageChicken:'包菜鸡片饭',lotusChicken:'莲藕炒鸡丁饭',spinachChicken:'菠菜鸡丝拌饭',riceShrimp:'虾仁蛋炒饭',
+  pineChicken:'菠萝鸡肉炒饭',gingerFish:'姜葱蒸鱼饭',minceTofu:'肉末豆腐蒸蛋饭',pumpkinTofu:'南瓜豆腐煲',
+  peanutChicken:'花生酱鸡丝荞麦面',beefNoodle:'青菜牛肉面',vegPorkNoodle:'茄子肉酱面',beefSprout:'豆芽牛肉炒米粉',
+  tofuSoup:'菌菇豆腐粉丝汤',shrimpNoodle:'鲜虾丝瓜面',fishNoodle:'番茄鱼片米线',beefPasta:'番茄牛肉意面',
+  shrimpFried:'西兰花炒虾仁饭',chickpeaSalad:'鹰嘴豆鸡胸沙拉',quinoaBeef:'黑椒牛肉藜麦碗',potatoChicken:'鸡肉土豆沙拉',
+  salmonSoba:'三文鱼荞麦面',avocadoEgg:'牛油果鸡蛋卷饼',chickenWrap:'鸡肉蔬菜卷',beefWrap:'黑椒牛肉卷',
+  salmonToast:'三文鱼三明治',eggBurger:'双蛋芝士堡',spicyShrimp:'香辣虾仁藕片饭',tomatoPork:'番茄肉片白菜饭'
 };
 const foodRequests=['少油','少盐','少糖','酱汁另放','饭菜分装','汤面分装','不要香菜','不要葱','不用餐具'];
 const foodSpice=['不备注','不辣','微辣','中辣'];

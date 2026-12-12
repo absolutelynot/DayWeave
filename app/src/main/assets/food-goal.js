@@ -39,6 +39,7 @@ function foodSection(){
     <div class="card compact">
       ${row('bowl','餐食历史','近 '+range+' 天 · '+dated.length+' 天有份量记录 · '+dated.reduce((n,r)=>n+r.recorded.length,0)+' 餐','foodHistory','','apricot')}
       ${row('apple','每日营养目标',foodGoalLabel(),'foodGoal')}
+      ${kitchenLinks()}
     </div>`;
 }
 function foodSelect(key,label,choices,active,placeholder='请选择'){
@@ -182,6 +183,7 @@ function renderFoodDay(){
   $('.body',form).innerHTML=`${foodBalance(data,target)}
     ${today?row('target','每日营养目标',foodGoalLabel(),'foodGoal','','mint')+advice:''}
     ${row('adjust','饮食偏好与份量','选喜欢的菜系、辣度、回避食材和拳头大小','foodPrefs','','apricot')}
+    ${kitchenLinks()}
     ${sub('这一天吃什么',linkBtn('额外一餐','foodExtra',date))}
     ${list.map(t=>{
       const e=t.entry,info=e.plate?N.name(e.plate)+' · '+foodEnergy(N.macros(e.plate)):t.status==='done'?'已打卡 · 可补份量':t.status==='skip'?'已跳过':'选餐或记录份量';

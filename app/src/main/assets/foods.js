@@ -71,12 +71,48 @@
     ["sauce","酱油","extra",10,"份",5.59,9.05,0.3,172473,"生抽","soy wheat"],
     ["sugar","白糖","extra",5,"茶匙",99.98,0,0,169655,"糖浆 调糖 添加糖",""],
     ["starch","干淀粉","extra",5,"份",91.27,0.26,0.05,169698,"勾芡 生粉",""],
-    ["broth","清鸡汤","extra",150,"碗",0.38,1.36,0,172888,"米线汤底 面汤","bird"]
+    ["broth","清鸡汤","extra",150,"碗",0.38,1.36,0,172888,"米线汤底 面汤","bird"],
+    ["spinach","熟菠菜","veg",100,"份",3.75,2.97,0.26,168463,"菠菜叶",""],
+    ["zucchini","西葫芦","veg",100,"份",3.11,1.21,0.32,169291,"角瓜 小瓜",""],
+    ["aubergine","茄子","veg",120,"份",5.88,0.98,0.18,169228,"长茄 茄丁",""],
+    ["round","卷心菜","veg",100,"份",5.8,1.28,0.1,169975,"圆白菜 包菜 甘蓝 卷心菜",""],
+    ["purple","紫甘蓝","veg",75,"份",7.37,1.43,0.16,169977,"紫包菜 紫圆菜",""],
+    ["cauliflower","熟菜花","veg",100,"份",4.11,1.84,0.45,170397,"花菜 花椰菜",""],
+    ["asparagus","芦笋","veg",100,"份",3.88,2.2,0.12,168389,"鲜芦笋",""],
+    ["lotus","莲藕","veg",100,"份",17.23,2.6,0.1,169250,"藕片 藕丁",""],
+    ["winter","冬瓜","veg",150,"份",3,0.4,0.2,170069,"冬瓜汤",""],
+    ["luffa","丝瓜","veg",100,"份",4.35,1.2,0.2,168414,"水瓜",""],
+    ["shiitake","鲜香菇","veg",80,"份",6.79,2.24,0.49,169242,"冬菇 菌菇",""],
+    ["radish","白萝卜","veg",120,"份",4.1,0.6,0.1,168451,"萝卜丝",""],
+    ["sprouts","熟绿豆芽","veg",100,"份",4.19,2.03,0.09,169137,"豆芽 菜芽",""],
+    ["peas","熟青豌豆","veg",60,"份",15.63,5.36,0.22,170420,"豌豆 青豆",""],
+    ["garlic","大蒜","extra",5,"瓣",33.06,6.36,0.5,169230,"蒜末 蒜蓉",""],
+    ["ginger","鲜姜","extra",5,"份",17.77,1.82,0.75,169231,"生姜 姜丝",""],
+    ["scallion","小葱","extra",10,"根",7.34,1.83,0.19,170005,"香葱 葱花",""],
+    ["blackPepper","黑胡椒","extra",1,"份",63.95,10.39,3.26,170931,"黑椒 胡椒粉",""],
+    ["vinegar","白醋","extra",5,"茶匙",0.04,0,0,172237,"米醋 凉拌醋",""],
+    ["lemon","柠檬汁","extra",5,"茶匙",6.9,0.35,0.24,167747,"柠檬",""],
+    ["peanutSpread","无盐花生酱","extra",15,"汤匙",22.31,22.21,51.36,172470,"花生抹酱 坚果","nuts"],
+    ["kiwi","绿心猕猴桃","fruit",80,"个",14.66,1.14,0.52,168153,"奇异果",""],
+    ["strawberry","草莓","fruit",100,"份",7.68,0.67,0.3,167762,"鲜草莓",""],
+    ["pear","梨","fruit",160,"个",15.23,0.36,0.14,169118,"雪梨 鸭梨",""],
+    ["wholeMilk","全脂牛奶","drink",250,"杯",4.78,3.15,3.27,172217,"纯牛奶 鲜奶","milk"],
+    ["coffee","黑咖啡","drink",200,"杯",0,0.12,0.02,171890,"不加糖 美式",""],
+    ["honey","蜂蜜","extra",7,"茶匙",82.4,0.3,0,169640,"蜂蜜水",""],
+    ["wrap","小麦卷饼","grain",60,"张",55.6,8.7,7.1,173242,"墨西哥饼 鸡肉卷","wheat"],
+    ["millet","熟小米","grain",100,"份",23.67,3.51,1,168871,"小米饭 小米粥",""],
+    ["glass","绿豆粉丝干重","grain",50,"把",86.09,0.16,0.06,174258,"粉丝 粉条 龙口粉丝",""],
+    ["mince","熟猪肉末","meat",60,"份",0,25.69,20.77,167903,"肉馅 肉沫 肉末 猪肉糜","pork"],
+    ["pineapple","菠萝","fruit",100,"份",13.12,0.54,0.12,169124,"凤梨",""],
+    ["soySprouts","熟黄豆芽","veg",100,"份",6.53,8.47,4.45,168460,"黄豆苗 大豆芽 豆芽菜","soy"],
+    ["mungRaw","绿豆芽（生重）","veg",100,"份",5.94,3.04,0.18,169957,"绿豆苗 绿豆芽 豆芽菜 生豆芽",""],
+    ["soyRaw","黄豆芽（生重）","veg",100,"份",9.57,13.09,6.7,169284,"大豆芽 豆芽菜 生豆芽","soy"],
+    ["chilli","红辣椒","extra",5,"份",8.81,1.87,0.44,170106,"小米辣 鲜辣椒 红椒",""]
   ];
   const foods=Object.fromEntries(rows.map(([id,name,group,unit,measure,c,p,f,source,alias,no])=>
     [id,{id,name,group,unit,measure,c,p,f,source,alias,avoid:no?no.split(' '):[]}]));
   const groups={grain:'主食',meat:'肉蛋豆',veg:'蔬菜',fruit:'水果坚果',drink:'奶与饮料',extra:'油和酱料'};
-  const cuisines={chuan:'川湘菜',home:'家常小炒',rice:'盖饭',noodle:'粉面米线',salad:'轻食沙拉',burger:'汉堡三明治',fish:'鱼虾',beans:'豆制品'};
+  const cuisines={chuan:'川湘菜',home:'家常小炒',rice:'盖饭',noodle:'粉面米线',salad:'轻食沙拉',burger:'汉堡三明治',fish:'鱼虾',beans:'豆制品',soup:'汤羹炖菜'};
   const exclusions={pork:'猪肉',beef:'牛肉',bird:'禽肉',fish:'鱼类',shrimp:'虾',egg:'蛋类',milk:'乳制品',soy:'大豆',nuts:'花生坚果',wheat:'小麦'};
   // A composition is a generic example, not a restaurant's label. Oil and sauces are counted once.
   const recipes=[];
@@ -87,7 +123,7 @@
     });
     const slot=['breakfast','snack'].includes(cuisine)?cuisine:'main';
     const tags=cuisine.split(' '),has=code=>spec.some(p=>p.code===code);
-    if(has('tofu')||has('soft')||has('edamame'))tags.push('beans');
+    if(has('tofu')||has('soft')||has('edamame')||has('soySprouts'))tags.push('beans');
     if(has('fish')||has('salmon')||has('shrimp')||has('tuna'))tags.push('fish');
     recipes.push({id,name,spec,slot,note,spicy,tags:[...new Set(tags)]});
   }
@@ -134,6 +170,63 @@
   dish('plainYogurt','蓝莓原味酸奶','snack','yogurt:150 berry:80','一杯无糖原味全脂酸奶加一小份蓝莓。');
   dish('fruitMix','苹果和葡萄','snack','apple:100 grapes:80','半个大苹果和一小份葡萄。');
   dish('eggCorn','玉米配鸡蛋','snack','corn:80 egg:50','小份玉米粒配一颗水煮蛋。');
+  dish('sproutPork','绿豆芽炒肉丝饭','home rice','rice:200 sprouts:160 pork:80 carrot:45 garlic:4 oil:10 sauce:8 starch:4','选绿豆芽炒瘦肉丝，豆芽炒熟透，米饭另装。');
+  dish('sproutEgg','醋溜绿豆芽配炒蛋饭','home','rice:200 sprouts:170 egg:100 pepper:50 garlic:4 vinegar:8 oil:10','绿豆芽炒熟透，另配一份炒蛋，少油。');
+  dish('soySproutBeef','黄豆芽牛肉盖饭','home rice','rice:190 soySprouts:140 beef:80 onion:50 oil:10 sauce:8 ginger:3','黄豆芽配瘦牛肉，豆芽充分炒熟，不用凉拌芽菜。');
+  dish('sproutGlass','黄豆芽肉末粉丝煲','home noodle chuan','glass:65 soySprouts:120 mince:60 cabbage:100 chilli:4 garlic:4 oil:6 sauce:10','粉丝煲少油微辣，黄豆芽焖透，加一把白菜。',true);
+  dish('melonSoup','冬瓜虾仁豆腐汤配饭','home soup','rice:190 winter:180 shrimp:90 soft:100 ginger:4 scallion:5 oil:5','一份冬瓜汤配虾仁、嫩豆腐和米饭，清汤少盐。');
+  dish('radishSoup','白萝卜牛肉汤饭','soup home','rice:200 radish:170 beef:90 greens:80 ginger:4 scallion:5 oil:5','清汤萝卜配瘦牛肉片和青菜，主食另装。');
+  dish('luffaEgg','丝瓜炒蛋配毛豆饭','home','rice:190 luffa:180 egg:100 edamame:50 oil:10 garlic:5','丝瓜现炒，配毛豆仁和白饭，少放油。');
+  dish('zucchiniEgg','西葫芦炒鸡蛋盖饭','home rice','rice:190 zucchini:180 egg:100 tomato:80 oil:10 scallion:6','西葫芦炒蛋加番茄，米饭少汁。');
+  dish('auberginePork','肉末蒸茄子配菜心饭','home rice','rice:180 aubergine:170 mince:60 greens:100 garlic:6 scallion:6 sauce:8 oil:6','选蒸茄子配肉末，另加菜心，茄子不过油。');
+  dish('tomatoBeef','番茄土豆炖牛肉饭','soup rice home','rice:145 tomato:170 potato:100 beef:90 onion:50 oil:8 sauce:8','选瘦牛肉，番茄和土豆同炖，米饭小份，汤汁另装。');
+  dish('garlicBeef','黑椒芦笋牛柳饭','rice home','rice:200 beef:90 asparagus:140 onion:55 garlic:4 blackPepper:1 starch:4 oil:10 sauce:8','选芦笋牛柳，黑椒用粉调味，黑椒酱另放。');
+  dish('cauliPork','干锅花菜瘦肉饭','home chuan','rice:200 cauliflower:175 pork:85 pepper:60 chilli:4 garlic:5 oil:14 sauce:8','用瘦肉片，花菜不过油，少辣少油，另配米饭。',true);
+  dish('cabbageChicken','手撕包菜鸡片饭','chuan home rice','rice:200 round:180 chicken:85 carrot:45 chilli:3 vinegar:6 garlic:5 oil:10 sauce:8','包菜现炒搭配鸡胸肉，微辣，少油。',true);
+  dish('lotusChicken','莲藕鸡丁配糙米饭','home rice','brown:170 lotus:100 chicken:90 pepper:70 carrot:40 oil:10 sauce:8 starch:4','鸡胸肉丁搭配藕丁和彩椒，少芡汁。');
+  dish('spinachChicken','菠菜鸡丝拌饭','home rice','rice:190 spinach:110 chicken:80 egg:50 carrot:50 oil:6 sauce:8 vinegar:5','菠菜焯熟，搭配鸡丝、熟蛋和胡萝卜，拌汁另放。');
+  dish('riceShrimp','鲜虾豌豆蛋炒饭','home rice','rice:200 shrimp:85 egg:50 peas:55 carrot:45 scallion:5 oil:10','加虾仁和豌豆，少油，不加火腿肠。');
+  dish('pineChicken','菠萝鸡肉炒饭','home rice','rice:180 chicken:90 pineapple:80 egg:50 peas:40 carrot:35 oil:9','菠萝配鸡胸肉丁，少油，单独装饭，不要额外糖浆。');
+  dish('gingerFish','姜葱蒸鱼配香菇菜饭','home rice','rice:200 fish:105 shiitake:65 greens:100 ginger:5 scallion:10 sauce:8 oil:6','鱼片清蒸配香菇菜饭，酱油分装。');
+  dish('minceTofu','肉末豆腐蒸蛋饭','home','rice:180 soft:130 egg:50 mince:50 greens:120 scallion:5 sauce:7 oil:4','蒸蛋加肉末和豆腐，另加烫青菜，少豉油。');
+  dish('pumpkinTofu','南瓜豆腐菌菇煲配饭','home soup','brown:170 pumpkin:120 tofu:105 shiitake:65 cabbage:90 ginger:4 oil:7 sauce:7','用原味老豆腐，南瓜和鲜香菇同煮，配糙米饭。');
+  dish('peanutChicken','花生酱鸡丝荞麦面','noodle salad','soba:220 chicken:85 cucumber:80 carrot:50 sprouts:80 peanutSpread:16 vinegar:5 sauce:8','花生酱分装，配鸡丝和黄瓜丝，豆芽充分焯熟。');
+  dish('beefNoodle','青菜牛肉鸡蛋面','noodle','wheat:225 beef:75 greens:100 egg:50 broth:150 oil:5','牛肉片、全熟蛋加青菜，清汤另放。');
+  dish('vegPorkNoodle','茄丁肉酱拌面','home noodle','wheat:210 aubergine:140 mince:55 tomato:100 sauce:8 garlic:4 oil:8','茄丁少油焖软，肉末汁另装，加一份番茄。');
+  dish('beefSprout','牛肉炒米粉配绿豆芽','noodle','noodle:235 sprouts:130 beef:80 onion:45 round:75 sauce:8 oil:10','米粉加牛肉和绿豆芽，豆芽炒透，少油不加辣。');
+  dish('tofuSoup','菌菇豆腐粉丝汤','noodle soup','glass:60 tofu:100 shiitake:60 greens:120 egg:50 oil:5 scallion:6','清汤加老豆腐、鸡蛋和青菜，粉丝另装。');
+  dish('shrimpNoodle','鲜虾丝瓜汤面','noodle soup','wheat:210 shrimp:90 luffa:130 egg:50 ginger:3 oil:5','丝瓜汤面配虾仁和全熟蛋，少油清汤。');
+  dish('fishNoodle','番茄鱼片米线','noodle soup','noodle:250 fish:105 tomato:140 cabbage:80 ginger:4 starch:5 oil:6','选番茄清汤，去刺鱼片配白菜，米线分装。');
+  dish('beefPasta','番茄牛肉意面','noodle','pasta:185 beef:80 tomato:180 onion:60 mushroom:60 garlic:4 oil:8','番茄底加瘦牛肉和蘑菇，不用奶油酱。');
+  dish('shrimpFried','蒜香西兰花虾仁糙米饭','home rice','brown:190 shrimp:110 broccoli:160 corn:50 garlic:5 oil:10 sauce:6','蒜香虾仁配西兰花和少量玉米，糙米饭另装。');
+  dish('chickpeaSalad','鹰嘴豆鸡胸彩蔬沙拉','salad','chickpea:90 chicken:85 lettuce:90 purple:50 cucumber:55 corn:75 italian:20','鸡胸肉配熟鹰嘴豆、紫甘蓝和玉米，油醋汁另放。');
+  dish('quinoaBeef','黑椒牛肉藜麦碗','salad','quinoa:175 beef:90 pumpkin:110 broccoli:90 tomato:65 blackPepper:1 oil:6 italian:15','瘦牛肉、藜麦、南瓜和蔬菜，黑椒调味，酱汁分开。');
+  dish('potatoChicken','鸡肉土豆酸奶沙拉','salad','potato:180 chicken:85 apple:65 cucumber:70 greek:70 walnut:12 lemon:6','土豆和鸡肉配苹果、核桃，原味酸奶代替蛋黄酱。');
+  dish('salmonSoba','柠檬三文鱼荞麦面','salad noodle','soba:220 salmon:90 cucumber:85 edamame:60 lemon:10 oil:6 sauce:6','三文鱼全熟，搭配毛豆和黄瓜，柠檬酱汁分装。');
+  dish('avocadoEgg','牛油果鸡蛋全麦卷','burger salad','wrap:60 avo:55 egg:100 lettuce:55 tomato:60 greek:40 lemon:5','鸡蛋全熟，加生菜番茄和牛油果，酸奶酱另放。');
+  dish('chickenWrap','彩蔬鸡胸卷配玉米','burger','wrap:60 chicken:90 purple:45 lettuce:45 carrot:30 corn:80 mayo:10','烤鸡胸卷饼加紫甘蓝，配玉米杯，酱减半。');
+  dish('beefWrap','黑椒牛肉蔬菜卷','burger','wrap:70 beef:85 pepper:65 onion:40 lettuce:50 tomato:50 oil:6 blackPepper:1','牛肉选瘦肉，加洋葱、番茄和生菜，少油。');
+  dish('salmonToast','香煎三文鱼全麦三明治','burger','bread:90 salmon:80 lettuce:40 cucumber:60 cheese:20 oil:4 lemon:5','全麦吐司夹全熟三文鱼和黄瓜，芝士一片。');
+  dish('eggBurger','双蛋芝士蔬菜堡','burger','bun:75 egg:100 cheese:20 lettuce:60 tomato:55 ketchup:12 oil:4','夹两颗全熟蛋，芝士一片，番茄酱另放。');
+  dish('spicyShrimp','香辣虾仁炒藕片饭','home chuan','rice:180 shrimp:90 lotus:95 pepper:55 greens:95 chilli:4 oil:10 garlic:5 sauce:8','藕片炒虾仁，少辣少油，另配青菜白饭。',true);
+  dish('tomatoPork','番茄肉片烩白菜饭','home soup','rice:190 tomato:150 pork:85 cabbage:140 ginger:4 oil:8 starch:4','番茄白菜清烩里脊片，米饭分装，少勾芡。');
+  dish('milletEgg','南瓜小米粥配鸡蛋','breakfast','millet:150 pumpkin:100 egg:100 milk:150','小米粥配两颗水煮蛋和一杯低脂奶，粥里的水不计份量。');
+  dish('breakfastWrap','鸡蛋蔬菜早餐卷','breakfast','wrap:60 egg:50 lettuce:40 tomato:60 cheese:20 oil:3 soy:200','小麦卷饼夹熟蛋、番茄和生菜，另配无糖豆浆。');
+  dish('nutOats','香蕉花生酱燕麦碗','breakfast','oats:45 wholeMilk:200 banana:80 peanutSpread:12','原味燕麦加全脂奶、香蕉和一勺无盐花生酱。');
+  dish('toastEgg','牛油果鸡蛋吐司','breakfast','bread:60 avo:50 egg:100 lemon:4 tomato:60','两片全麦吐司抹牛油果，配全熟蛋和番茄。');
+  dish('spinachPorridge','菠菜瘦肉粥配玉米','breakfast','rice:140 spinach:70 pork:60 ginger:3 corn:70 oil:3','按实际放入的熟饭量估算，配玉米粒。');
+  dish('fruitBowl','草莓猕猴桃酸奶麦片','breakfast','greek:170 oats:40 strawberry:80 kiwi:60 almond:10','原味酸奶拌即食燕麦、水果和杏仁。');
+  dish('sweetEgg','红薯蛋奶早餐','breakfast','sweet:170 egg:100 wholeMilk:200','烤红薯配两颗全熟蛋和全脂牛奶。');
+  dish('shrimpCongee','鲜虾香菇粥配鸡蛋','breakfast','rice:160 shrimp:70 shiitake:40 ginger:3 scallion:4 egg:50','粥按熟饭量估算，加虾仁、香菇和一颗熟蛋。');
+  dish('yogurtToast','酸奶梨丁吐司配牛奶咖啡','breakfast','bread:60 greek:100 pear:80 walnut:10 coffee:100 milk:150','全麦面包配梨丁核桃酸奶，咖啡不加糖。');
+  dish('kiwiYogurt','猕猴桃配原味酸奶','snack','kiwi:80 yogurt:150','一颗绿心奇异果配原味酸奶。');
+  dish('berryMilk','草莓牛奶杯','snack','strawberry:100 wholeMilk:200','鲜草莓配全脂奶，不用额外糖浆。');
+  dish('soyCorn','毛豆玉米杯','snack','edamame:65 corn:75','熟毛豆仁和玉米粒拌匀，不加黄油。');
+  dish('pearNuts','雪梨配核桃','snack','pear:155 walnut:12','梨按去核后的重量，核桃按果仁重量。');
+  dish('honeyGreek','蜂蜜蓝莓酸奶杯','snack','greek:125 honey:7 berry:55','酸奶选原味，蜂蜜只用一小茶匙。');
+  dish('coffeeMilk','无糖拿铁配鸡蛋','snack','coffee:100 milk:150 egg:50','黑咖啡加牛奶，搭配一颗全熟蛋。');
+  dish('pineGreek','菠萝酸奶配杏仁','snack','pineapple:100 greek:100 almond:10','菠萝用新鲜果肉，配原味酸奶和杏仁。');
+  dish('peanutToast','花生酱香蕉吐司','snack','bread:30 peanutSpread:10 banana:55','一片吐司薄涂花生酱，搭配半根香蕉。');
   const lookup=Object.fromEntries(recipes.map(v=>[v.id,v]));
   const api={foods,groups,cuisines,exclusions,recipes,lookup};
   if(typeof module!=='undefined')module.exports=api;else root.DayKitchen=api;
