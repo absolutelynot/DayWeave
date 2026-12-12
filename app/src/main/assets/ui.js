@@ -44,11 +44,11 @@ const goDate=(date,openHome=true)=>{
   closeAll(); render(false);
 };
 const currentTask=id=>C.tasks(db,day).find(t=>t.id===id);
-function toast(message,previous=null) {
+function toast(message,previous=null,award='',ids=[]) {
   clearTimeout(toastTimer);
   undoState=previous;
-  notices.innerHTML=`<div class="toast"><span>${esc(message)}</span>${previous?button('撤销','undo','','undo'):''}</div>`;
-  toastTimer=setTimeout(()=>{notices.innerHTML=''; undoState=null;},previous?6000:3300);
+  notices.innerHTML=`<div class="toast"><span>${esc(message)}</span>${award?button('查看','levelBook',award,'undo',award==='shelf'?['lit',...ids].join('|'):''):''}${previous?button('撤销','undo','','undo'):''}</div>`;
+  toastTimer=setTimeout(()=>{notices.innerHTML=''; undoState=null;},previous||award?6000:3300);
 }
 function updateSchedule() {
   if(!native || damaged) return;
@@ -82,7 +82,10 @@ function commit(edit,options={}) {
   if(options.close==='all') closeAll();
   else if(options.close) closeSheet();
   if(options.render!==false) render(true);
-  if(options.message) toast(options.reward?rewardSummary(old,db,options.message):options.message,options.undo?old:null);
+  if(options.message) {
+    const feedback=options.reward?rewardSummary(old,db,options.message):{text:options.message};
+    toast(feedback.text,options.undo?old:null,feedback.tab,feedback.ids);
+  }
   else if(undoState) {undoState=null; notices.innerHTML='';}
   return true;
 }
@@ -160,7 +163,7 @@ function record(task,patch,opts={}) {
   const entry=patch ? C.entryFor(task,{updated:C.stamp(),...patch}) : null;
   if(!entry) return commit(d=>C.writeEntry(d,day,task.id,null),opts);
   for(const key of Object.keys(entry)) if(entry[key]===undefined) delete entry[key];
-  return commit(d=>C.writeEntry(d,day,task.id,C.clone(entry)),{reward:entry.kind==='gym'&&entry.status==='done',...opts});
+  return commit(d=>C.writeEntry(d,day,task.id,C.clone(entry)),{reward:['gym','walk','aerobic'].includes(entry.kind)&&entry.status==='done',...opts});
 }
 function canLog(){
   if(day>dateNow){toast('请先选择今天或过去的日期');return false;}

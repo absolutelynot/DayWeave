@@ -20,7 +20,7 @@ window.dayEvent=(event,data)=>{
   if(handleMediaEvent(event,data))return;
   if(event==='resume')resume();
   if(event==='today' && !sheets.length)goDate(C.today());
-  if(event==='import')previewImport(data);
+  if(event==='import')previewImport(data||native.takeImport());
   if(event==='export')toast('备份已保存，请妥善保管');
   if(event==='error')toast(data);
   if(event==='permission'){
@@ -44,7 +44,7 @@ document.addEventListener('keydown',event=>{
 $('#file').addEventListener('change',async event=>{
   const file=event.target.files[0];
   if(!file)return;
-  if(file.size>8388608){toast('请选择 8 MB 以内的文件');return;}
+  if(file.size>S.LIMIT){toast('请选择 32 MB 以内的文件');return;}
   try {previewImport(await file.text());}catch(_){toast('文件读取失败');}
 });
 let swipe=null;

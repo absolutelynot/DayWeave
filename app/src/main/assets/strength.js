@@ -91,39 +91,41 @@
     const index={};
     const add=(item)=>{(index[item.id]||(index[item.id]=[])).push(item);};
     const dates=Object.keys(db.days).filter(d=>d<=until).sort();
-    for(const date of dates) {
-      const day=db.days[date],t=day.test||{};
-      for(const [field,id] of Object.entries(fixtures))if(t[field]!=null){
-        add(record(id,date,M.get(id).unit,[{reps:t[field]}],{test:true,note:t[field+'Note']||''}));
-      }
-      if(t.bridgeL!=null||t.bridgeR!=null){
-        const values=[t.bridgeL,t.bridgeR].filter(v=>v!=null);
-        // A single-leg test cannot be compared with a double-leg bridge.
-        add(record('single',date,'次/侧',[{reps:Math.min(...values)}],{
-          test:true,left:t.bridgeL,right:t.bridgeR,partial:values.length<2,note:t.bridgeNote||''}));
-      }
-      for(const [ref,e] of Object.entries(day.entries||{})){
-        if(e.kind!=='gym'||e.status==='skip'||!Array.isArray(e.workout))continue;
-        for(const ex of e.workout) {
-          const completed=ex.sets.filter(s=>s.done&&!s.skip);
-          if(!completed.length){
-            // Skipped movements interrupt a promotion streak but never become zero-rep performances.
-            if(omitted&&e.status==='done'&&e.workout.some(item=>item.sets.some(s=>s.done&&!s.skip)))
-              omitted[ex.id]={date,feedback:ex.feedback||e.feel||'fine'};
-            continue;
-          }
-          const targets=ex.targets||ex.sets.map(()=>ex.goal);
-          const met=completed.length===ex.sets.length&&ex.sets.every((s,i)=>s.reps>=targets[i]&&
-            (ex.targetKg==null||(s.kg!=null&&s.kg>=ex.targetKg)));
-          const feedback=e.feel==='pain'?'pain':ex.feedback||e.feel||(e.status==='done'?'fine':'');
-          add(record(ex.id,date,ex.unit,completed.map(s=>({...s})),{
-            ref,feedback,met,targets:[...targets],targetKg:ex.targetKg,planned:ex.sets.length,
-            note:e.note||'',test:false,single:!!e.singleLog,adHoc:!!e.adHoc,rest:ex.rest,finished:e.status==='done'
-          }));
+    for(const date of dates)readDay(db.days[date],date,add,omitted);
+    return index;
+  }
+  // Growth consumes a day at a time so it never needs a second copy of the entire training history.
+  function readDay(day,date,add,omitted){
+    const t=day.test||{};
+    for(const [field,id] of Object.entries(fixtures))if(t[field]!=null){
+      add(record(id,date,M.get(id).unit,[{reps:t[field]}],{test:true,note:t[field+'Note']||''}));
+    }
+    if(t.bridgeL!=null||t.bridgeR!=null){
+      const values=[t.bridgeL,t.bridgeR].filter(v=>v!=null);
+      // A single-leg test cannot be compared with a double-leg bridge.
+      add(record('single',date,'次/侧',[{reps:Math.min(...values)}],{
+        test:true,left:t.bridgeL,right:t.bridgeR,partial:values.length<2,note:t.bridgeNote||''}));
+    }
+    for(const [ref,e] of Object.entries(day.entries||{})){
+      if(e.kind!=='gym'||e.status==='skip'||!Array.isArray(e.workout))continue;
+      for(const ex of e.workout) {
+        const completed=ex.sets.filter(s=>s.done&&!s.skip);
+        if(!completed.length){
+          // Skipped movements interrupt a promotion streak but never become zero-rep performances.
+          if(omitted&&e.status==='done'&&e.workout.some(item=>item.sets.some(s=>s.done&&!s.skip)))
+            omitted[ex.id]={date,feedback:ex.feedback||e.feel||'fine'};
+          continue;
         }
+        const targets=ex.targets||ex.sets.map(()=>ex.goal);
+        const met=completed.length===ex.sets.length&&ex.sets.every((s,i)=>s.reps>=targets[i]&&
+          (ex.targetKg==null||(s.kg!=null&&s.kg>=ex.targetKg)));
+        const feedback=e.feel==='pain'?'pain':ex.feedback||e.feel||(e.status==='done'?'fine':'');
+        add(record(ex.id,date,ex.unit,completed.map(s=>({...s})),{
+          ref,feedback,met,targets:[...targets],targetKg:ex.targetKg,planned:ex.sets.length,
+          note:e.note||'',test:false,single:!!e.singleLog,adHoc:!!e.adHoc,rest:ex.rest,finished:e.status==='done'
+        }));
       }
     }
-    return index;
   }
   function setsText(sets,unit) {
     if(!sets.length)return '未完成';
@@ -313,6 +315,6 @@
     return ex;
   }
   const api={opts,titles,levelName,threshold,weightsForPair,availableWeights,auto,nextDate,rotation,template,initial,canUse,
-    history,record,setsText,label,series,safety,uniformWeight,discomfort,recommend,suggest,makeExercise};
+    history,readDay,record,setsText,label,series,safety,uniformWeight,discomfort,recommend,suggest,makeExercise};
   if(typeof module!=='undefined')module.exports=api;else root.DayStrength=api;
 })(globalThis);

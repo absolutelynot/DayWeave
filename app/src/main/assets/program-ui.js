@@ -29,44 +29,26 @@ function rankMark(level){
    <path d="M26 2 49 11V29Q47 46 26 57 5 46 3 29V11Z" fill="#F8D783" stroke="#FFEDB2" stroke-width="1.8"/>
    <path d="m26 7 18 7v15Q43 42 26 51 9 42 8 29V14Z" fill="#205E50"/>
    <path d="m26 10 1.6 4.5 4.5.1-3.6 2.9 1.3 4.1-3.8-2.5-3.8 2.5 1.3-4.1-3.6-2.9 4.5-.1Z" fill="#FFE59B"/>
-   <text x="26" y="40" text-anchor="middle" font-size="${level>=100?13:21}" font-weight="800" fill="#FFF4D3">${level}</text></svg>`;
+   <text x="26" y="40" text-anchor="middle" font-size="${level>=1000?10:level>=100?13:21}" font-weight="800" fill="#FFF4D3">${level}</text></svg>`;
 }
 function rankPanel(p,details=false){
-  const inner=`${rankArt()}<div class="rank-head">${rankMark(p.level)}<div><small>成长等级 · LV.${p.level}</small>
+  const score=p.capped?'满级 · 继续积累':p.blocked?'经验已够 · 查看能力条件':'差 '+p.remaining+' XP · '+p.nextName;
+  const inner=`${p.region.id?`<div class="rank-land">${GrowthArt.scene(p.region)}</div>`:rankArt()}<div class="rank-head">${rankMark(p.level)}<div><small>成长等级 · Lv.${p.level} / 30</small>
     <strong>${p.name}${details?'':arrow(16)}</strong></div></div>
-    <div class="rank-score"><b>${p.current} / ${p.next} XP</b><span>再得 ${p.remaining} XP 升级</span></div>
+    <div class="rank-score"><b>${p.capped?p.xp:p.current+' / '+p.next} XP</b><span>${score}</span></div>
     <div class="rank-rail"><i style="width:${p.percent}%"></i></div>
     <div class="rank-totals"><span>本周 +${p.thisWeek} XP</span><span>训练 ${p.days} 天</span><span>${I('flag',14)} 徽章 ${p.awards}/${p.medals.length}</span></div>`;
-  return details?`<div class="rank-panel">${inner}</div>`:button(inner,'levelBook','','rank-panel','','查看等级、经验和徽章');
+  const style=`style="--land:${p.region.base};--sky:${p.region.mid}"`;
+  if(details)return `<div class="rank-panel" ${style}>${inner}</div>`;
+  return `<div class="rank-card" ${style}>${button(inner,'levelBook','','rank-panel','','查看等级、经验和徽章')}
+    <div class="rank-shortcuts">${button(I('flag',15)+' 等级路线'+arrow(14),'levelBook','path')}
+      ${button(I('target',15)+' 徽章册'+arrow(14),'levelBook','shelf')}</div></div>`;
 }
 function bodyStatus(p){
   const stat=(label,data,unit)=>`<div><small>${label}${data?' · '+C.shortDay(data.day):''}</small>
     <b>${data?formatted(data.value)+' '+unit:'未记录'}</b><span>${data?.delta!=null?
       '较上次 '+(data.delta>0?'+':'')+formatted(data.delta)+(unit==='%'?' 个百分点':' kg'):'等待下一周测量'}</span></div>`;
   return `<div class="rank-physical">${stat('晨重',p.body.weight,'kg')}${stat('晨起体脂率',p.body.fat,'%')}</div>`;
-}
-function levelBook(){
-  const p=G.profile(db,dateNow);
-  openSheet('成长记录',`${rankPanel(p,true)}
-    <div class="rank-stats">${[[p.xp,'总经验'],[p.fullDays,'全组达标天数'],[p.bestDays,'突破天数']].map(([n,label])=>`<div><b>${n}</b><small>${label}</small></div>`).join('')}</div>
-    <div class="rank-help">${I('flag',22)}<div><b>下一关 · Lv.${p.level+1} ${p.nextName}</b>
-      <span>${p.weekDays>=3?'本周训练经验已满，留好恢复时间。':'按计划完成力量练习 +20 XP，稳定达标再得 8 XP。'}</span></div></div>
-    ${sub('训练徽章',tag(p.awards+' / '+p.medals.length+' 已点亮','sand'))}
-    <div class="medal-grid">${p.medals.map(m=>`<div class="medal ${m.earned?'lit':''}">
-      <div>${I(m.icon,23,2)}</div><b>${m.name}</b><small>${m.desc}</small><span>${m.earned?'已点亮':m.value+' / '+m.target}</span>
-      </div>`).join('')}</div>
-    ${sub('身体状态',linkBtn('查看趋势','tab','records'))}
-    ${bodyStatus(p)}
-    <p class="caption">基于晨起测量，与上一有记录的周比较。体重或体脂的升降不影响等级。</p>
-    <details><summary>等级和难度怎么算</summary>
-      <p class="intro">成长经验来自真实记录。第一次力量测试 +10 XP，每周首次晨起称重或体脂记录 +5 XP。完成力量练习 +20 XP，全部动作达标并且动作稳定再 +8 XP，同一动作达到新的重量或同重总量纪录再 +6 XP。</p>
-      <p class="intro">按训练日计算，每周最多三天有训练经验。同一天练多次只计一次，未结束、跳过的组不计入实绩。修改或删除记录会重算。升一级起初需 50 XP，之后每级多 10 XP，最高 100 XP。</p>
-      <p class="intro">计划难度单独分为五级，取动作难度的平均值。进阶动作、三组及以上、总量达到动作起步单组目标的两倍或三倍半各加一级。它反映清单强度，不代表医学评估。等级不会强制加重或改变休息日。</p>
-    </details>
-    ${sub('经验明细',tag('最近 30 笔'))}
-    ${p.events.slice(0,30).map(e=>`<div class="xp-line"><time>${e.date}</time><span>${e.label}</span><b>+${e.xp} XP</b></div>`).join('')||
-      hint('完成第一次力量测试，或按自己的节奏开始练习。','flag')}
-    ${button('查看动作进步','progressIndex','','secondary block')}`);
 }
 function weekRunItem(row,next=false){
   const {date,t,info,recovery}=row;
@@ -111,7 +93,7 @@ function trainingBoard(){
       ${button(I('right',18),'shiftTrainingWeek','1','week-arrow','','下一周')}</div>
     <div class="week-track">${strip}</div>
     <div class="week-meta"><span>${total?'计划完成 <b>'+completed+' / '+total+'</b>':sessions.some(s=>s.recovery)?'按恢复状态调整':'本周无固定力量课'}</span>${level?
-      button(`${extra&&!total?'下次':'计划'}难度 <b>Lv.${level} · ${scoreName(level)}</b>${I('info',14)}`,'levelBook','','grade'):'恢复与活动'}</div>
+      button(`${extra&&!total?'下次':'计划'}难度 <b>Lv.${level} · ${scoreName(level)}</b>${I('info',14)}`,'levelBook','points','grade'):'恢复与活动'}</div>
     ${sessions.map(s=>weekRunItem(s)).join('')}
     ${!sessions.length&&!extra?`<p class="caption">这周没有安排力量训练，可用「调整周计划」选训练日。</p>`:''}
     ${extra?`<div class="future-line">下一次 · ${C.shortDay(next.date)}</div>${weekRunItem(next,true)}`:''}
@@ -131,11 +113,16 @@ function gearSummary(){
   return (m.kit||'可调哑铃')+' · '+(m.eta&&m.eta>dateNow?'预计 '+C.shortDay(m.eta)+' 到货':'收到后启用');
 }
 function rewardSummary(before,after,message){
-  const a=G.profile(before,dateNow),b=G.profile(after,dateNow);
-  const diff=b.xp-a.xp;
-  if(diff<=0)return message;
-  if(b.level>a.level)return '升到 Lv.'+b.level+' · '+b.name+'　+'+diff+' XP';
-  return '+'+diff+' XP · '+(b.awards>a.awards?'点亮新徽章':'离升级还差 '+b.remaining+' XP');
+  const a=G.profile(before,dateNow),b=G.profile(after,dateNow),diff=b.xp-a.xp;
+  const known=new Set(a.medals.filter(m=>m.earned).map(m=>m.id));
+  const medals=b.medals.filter(m=>m.earned&&!known.has(m.id));
+  if(!medals.length&&diff<=0)return {text:message};
+  const parts=[];
+  if(b.level>a.level)parts.push('升级到 Lv.'+b.level+' '+b.name);
+  if(diff>0)parts.push('+'+diff+' XP');
+  if(medals.length)parts.push(medals.length===1?'点亮「'+medals[0].name+'」':'点亮 '+medals.length+' 枚徽章');
+  else if(b.level===a.level)parts.push(b.capped?'满级后继续积累':b.blocked?'经验已够，查看能力条件':'离升级还差 '+b.remaining+' XP');
+  return {text:parts.join(' · '),tab:medals.length?'shelf':b.level>a.level||b.blocked?'path':'',ids:medals.map(m=>m.id)};
 }
 
 function showPlan(date,key,taskId=''){
@@ -197,7 +184,6 @@ function upcomingMove(id){
     ${P.auto(db)&&!['fixed','ease'].includes(plan.change)?`<p>同样的训练量，轻松时至少 ${limits.easy} 天，一般时 ${limits.fine} 天再考虑进阶。</p>`:''}</div>`;
 }
 Object.assign(actions,{
-  levelBook,
   shiftTrainingWeek(v){weekShift=v==='0'?0:C.bound(weekShift+Number(v),-52,52);render(true);},
   weekSession(d,id){
     const t=C.tasks(db,d).find(x=>x.id===id);

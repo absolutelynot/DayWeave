@@ -38,6 +38,8 @@
 ### 计划数据兼容性
 
 - 旧数据无需迁移。可选的 `settings.program` 保存偏好和模板，周期力量日程按 `template` 引用模板。单日覆盖保存在 `days[date].swaps[ruleId]`。改周计划会分割日程的生效区间，原记录中的 `workout` 保存当时的目标及实绩。
+- `growth.js` 按天调用 `strength.js` 的 `readDay`。`ability.js` 建立同项目基线，`standards.js` 提供成人参照和体育成绩，`trail.js` 计算 30 级的经验和能力条件，`medals.js` 保存徽章系列定义。可选的 `settings.medalPins` 只存最多三个徽章 ID，`days[date].norm` 只存用户核对过的成人测定结果及分组。计划合并保留本机同日成绩和本机选择。
+- `node tools/decade.cjs` 验证 520 周不同频率的虚构记录，含固定负荷和长期维持的对照。Android 端按 UTF-8 字节限制数据文件到 32 MiB。保存前流式检查 JSON 外层结构，前端校验具体字段，导入数据由 WebView 一次领取，避免将整个文件作为脚本编译。
 - 经验与等级按本地记录重新计算，无独立计数器。修改模板、恢复备份和重新打开页面都不会重复发放经验。测试使用虚构数据。调试时要确认包名以 `.debug` 结尾。
 
 ### 学习、测试与运动记录

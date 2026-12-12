@@ -283,7 +283,7 @@ test('rank advances on real history only and is recalculated when a result is re
   assert.equal(G.rank(49).remaining,1);
   assert.equal(G.rank(50).level,2);
   assert.equal(G.rank(110).level,3);
-  assert.equal(G.rank(2000).next,100);
+  assert.equal(G.rank(2000).next,540); // Lv.11 → 12, on the 30-level curve.
   C.ensureDay(d,start).test={squat:12};
   C.ensureDay(d,date(3)).test={squat:12};
   const a=add(d,1,'push',[6,6]),b=add(d,4,'push',[7,7]);

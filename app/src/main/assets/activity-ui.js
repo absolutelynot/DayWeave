@@ -101,7 +101,7 @@ function activityForm({date,data:w={},id='',note='',feel='',foundDate=true}){
   form.addEventListener('change',refresh);form.addEventListener('input',refresh);refresh();
 }
 function saveActivity(date,data,id,extra){
-  const ok=commit(d=>Act.save(d,date,data,id,extra),{close:'all',message:id==='@test'?'已更新原步行测试，保留其他项目':
+  const ok=commit(d=>Act.save(d,date,data,id,extra),{close:'all',reward:true,message:id==='@test'?'已更新原步行测试，保留其他项目':
     '已保存'+Act.sports[data.sport]+' · '+Act.timeText(data.elapsed),undo:true});
   if(ok&&page==='home'&&date!==day)goDate(date);
 }

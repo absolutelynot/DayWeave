@@ -24,22 +24,14 @@
 .goal-brief span{flex:1;min-width:0;text-align:right;font-size:13px}
 .goal-brief b,.rank-score b{white-space:nowrap}
 .goal-brief+.sub{margin:10px 1px 6px}
-.rank-stats,.medal-grid,.rank-physical{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
-.rank-stats>div,.medal,.rank-physical>div{background:var(--paper);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.rank-stats,.rank-physical{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0}
+.rank-stats>div,.rank-physical>div{background:var(--paper);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .rank-stats b,.rank-physical b{color:var(--green);font-size:20px}
 .rank-physical{grid-template-columns:1fr 1fr}
 .rank-physical>div{padding:13px 4px;background:#edf5ed}
 .rank-physical b{margin:3px 0}
-.rank-physical span,.medal small{font-size:11px}
+.rank-physical span{font-size:11px}
 .rank-physical span{color:#496358}
-.medal{padding:13px 5px;gap:4px;color:#617970;background:#f3f6f2;border:1px solid #ecf0e9}
-.medal>div{background:#e0e9e1;border:3px solid #e9f0e9;box-shadow:0 0 0 1px #cadad0;display:grid;place-items:center;border-radius:50%;width:43px;height:43px;margin-bottom:5px}
-.medal b{font-size:14px}
-.medal small{flex:1;line-height:1.55}
-.medal span{font-size:11px;font-weight:650;background:#e2ebe3;padding:2px 8px;border-radius:10px;margin-top:3px}
-.medal.lit{border-color:#f4ddab;background:#fff9eb;color:#865724}
-.medal.lit>div{color:#795019;background:#fad573;border-color:#fcedbd;box-shadow:0 0 0 1px #dfb45a}
-.medal.lit span{background:#fcedbd}
 .xp-line{display:flex;align-items:center;padding:12px 0;gap:10px;font-size:13px;border-bottom:1px solid var(--rule)}
 .xp-line time{color:var(--sub);font-size:12px}
 .xp-line b{margin-left:auto;color:var(--green)}
@@ -153,7 +145,7 @@
   .goal-brief{font-size:13px;padding:0 10px;gap:6px}
   .goal-brief span{font-size:12px}
   .open-template{gap:8px}.open-template .move-thumb{width:52px}
-  .medal small{font-size:10px}.medal b{font-size:13px}.rank-stats small{font-size:11px}
+  .rank-stats small{font-size:11px}
   #pick-actions{gap:6px}
   #pick-actions .selected-count,#pick-actions .primary{font-size:13px}
 }

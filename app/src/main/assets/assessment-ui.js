@@ -91,12 +91,13 @@ function listTests(){
   const dates=C.recordDays(db,dateNow).filter(d=>db.days[d].test);
   const keys=Assess.values.filter(k=>dates.some(d=>db.days[d].test[k]!=null));
   const form=openSheet('体能测试',button(I('plus',18)+' 记录测试','datedTest',dateNow,'primary block')+
+    row('stats','国民体测对照','查看同龄均值，记录已有的标准化测定结果','normBook')+
     (keys.length?`<h3>单项变化</h3><label class="field"><select name="measureKey" aria-label="选择测试项目">
       ${keys.map(k=>`<option value="${k}">${C.testFields[k][0]}</option>`).join('')}</select></label><div class="a-plot"></div>`:'')+
     `${sub('测试历史',linkBtn('全部图解','testPoses'))}`+
     (dates.length?dates.map(d=>row('target',d,Assess.summary(db.days[d].test)||'查看详情','datedTest',d,'lilac')).join(''):
       empty('target','从一两项开始','任选上肢、下肢、平衡、核心或快走。下次可以直接复测。'))+
-    hint('建议在类似条件下比较同一项。原有力量测试仍可用于起步建议。新增项目记录个人变化，不参与评级。','info'));
+    hint('建议在类似条件下比较同一项。原有力量测试仍可用于起步建议。可比测试的稳定进步也计入成长等级的能力条件。','info'));
   if(keys.length){form.onchange=()=>assessPlot(form);assessPlot(form);}
 }
 function assessIllustration(id){

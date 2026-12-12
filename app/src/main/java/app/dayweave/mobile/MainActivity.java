@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicReference;
 
 /** Only packaged HTML runs in this view. There is deliberately no INTERNET permission. */
 public final class MainActivity extends Activity {
@@ -46,6 +47,7 @@ public final class MainActivity extends Activity {
     private MediaBridge media;
     private CoachSignals coach;
     private volatile boolean alive;
+    private final AtomicReference<String> pendingImport = new AtomicReference<>("");
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle state) {
@@ -181,6 +183,7 @@ public final class MainActivity extends Activity {
 
     public final class Bridge {
         @JavascriptInterface public String read() { return store.load(); }
+        @JavascriptInterface public String takeImport() { return pendingImport.getAndSet(""); }
         @JavascriptInterface public boolean write(String data) { return store.save(data); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         // Android 13+ already displays a copy confirmation. No clipboard reads.
@@ -278,7 +281,10 @@ public final class MainActivity extends Activity {
             try {
                 if (request == OPEN) {
                     try (InputStream in = getContentResolver().openInputStream(uri)) {
-                        emit("import", LocalStore.readText(in));
+                        // A long diary should not be escaped and compiled as a JavaScript program.
+                        String text = LocalStore.readText(in);
+                        if (!pendingImport.compareAndSet("", text)) throw new IOException("Import pending");
+                        emit("import", "");
                     }
                 } else if (request == SAVE) {
                     String doc = store.load();
@@ -290,7 +296,7 @@ public final class MainActivity extends Activity {
                     emit("export", "");
                 }
             } catch (Exception e) {
-                emit("error", request == OPEN ? "读取失败，请选择 8 MB 以内的日循 JSON 文件" : "导出失败，请检查可用空间");
+                emit("error", request == OPEN ? "读取失败，请选择 32 MB 以内的日循 JSON 文件" : "导出失败，请检查可用空间");
             }
         });
     }

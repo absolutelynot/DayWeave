@@ -5,6 +5,10 @@
   const C = typeof module === 'undefined' ? root.DayCore : require('./core.js');
   const W = typeof module === 'undefined' ? root.DayProgram : require('./program.js');
   const M = typeof module === 'undefined' ? root.DayMoves : require('./moves.js');
+  const badges = typeof module === 'undefined' ? root.DayMedals : require('./medals.js');
+  const Standards=typeof module==='undefined'?root.DayStandards:require('./standards.js');
+  const medalIds = new Set(badges.catalogue.map(m=>m.id));
+  const LIMIT = 32 * 1024 * 1024;
   const ok = (yes,msg) => { if (!yes) throw new Error(msg||'文件内容有误，未修改本机记录'); };
   const fields = (obj,keys) => ok(C.isObject(obj) && Object.keys(obj).every(k=>keys.includes(k)));
   const str = (val,limit=500) => typeof val==='string' && val.length<=limit;
@@ -183,7 +187,8 @@
     fields(db,['format','version','settings','routines','days','reference']);
     ok(['dayweave','dayweave-plan'].includes(db.format) && db.version===1,'版本不支持，请选择日循的计划或备份文件');
     const s = db.settings;
-    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength','program','nutrition']);
+    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength','program','nutrition','medalPins']);
+    opt(s,'medalPins',v=>Array.isArray(v)&&v.length<=3&&new Set(v).size===v.length&&v.every(id=>medalIds.has(id)));
     if(s.nutrition!==undefined)N.validateSettings(s.nutrition);
     if(s.program!==undefined)validateProgram(s.program);
     const known=k=>W.choices.includes(k)||!!W.lookup(db,k);
@@ -204,7 +209,8 @@
     const bowelIds=new Set();
     for (const [date,d] of Object.entries(db.days)) {
       ok(C.validDate(date));
-      fields(d,['measure','entries','test','memo','swaps','bowel']);
+      fields(d,['measure','entries','test','memo','swaps','bowel','norm']);
+      opt(d,'norm',Standards.valid);
       if(d.bowel!==undefined)B.validate(d.bowel,bowelIds);
       if(d.swaps!==undefined)ok(C.isObject(d.swaps)&&Object.keys(d.swaps).length<=200&&
         Object.entries(d.swaps).every(([key,val])=>id(key)&&known(val)));
@@ -226,7 +232,7 @@
     return db;
   }
   function decode(text) {
-    ok(str(text,8388608),'文件太大，最大支持 8 MB');
+    ok(str(text,LIMIT)&&(text.length<=LIMIT/3||new TextEncoder().encode(text).length<=LIMIT),'文件太大，最大支持 32 MB');
     let obj;
     try {
       obj=JSON.parse(text.replace(/^\uFEFF/,''),(key,v)=>{
@@ -248,6 +254,8 @@
     if (current.settings.repo) next.settings.repo=current.settings.repo;
     if (plan) {
       B.mergePlan(current,next);
+      delete next.settings.medalPins;
+      if(current.settings.medalPins)next.settings.medalPins=current.settings.medalPins.slice();
       for (const [day,local] of Object.entries(current.days)) {
         const incomingDay = next.days[day] || {};
         const merged={...incomingDay,...C.clone(local)};
@@ -297,7 +305,7 @@
     return validate(next);
   }
 
-  const api={decode,validate,validateTest,validateMeasure,validateEntry,validateRule,prepareImport};
+  const api={LIMIT,decode,validate,validateTest,validateMeasure,validateEntry,validateRule,prepareImport};
   if(typeof module!=='undefined') module.exports=api;
   else root.DayStorage=api;
 })(globalThis);

@@ -1,0 +1,220 @@
+/* Growth book, milestones, and the two shortcuts in the plan header */
+.rank-card{border-radius:23px;overflow:hidden;background:var(--land);box-shadow:0 5px 12px #0b423010}
+.rank-card .rank-panel,.growth-sheet .rank-panel{background:linear-gradient(120deg,var(--land) 30%,var(--sky) 155%)}
+.rank-card .rank-panel{border-radius:0;box-shadow:none}
+.rank-card .rank-panel:after,.growth-sheet .rank-panel:after{background:linear-gradient(transparent 26%,var(--land) 59%)}
+.rank-land{width:47%;position:absolute;top:0;right:0;z-index:-1;pointer-events:none}
+.rank-land svg{width:100%;display:block}
+.rank-score{gap:6px;line-height:1.4;text-align:right}
+.rank-shortcuts{display:flex;margin:0 15px 3px;border-top:1px solid #ffffff30}
+.rank-shortcuts button{flex:1;min-height:37px;color:#fff9de;font-size:13px;font-weight:600;gap:6px}
+.rank-shortcuts button+button{position:relative}
+.rank-shortcuts button+button:before{content:"";position:absolute;left:0;width:1px;height:15px;background:#ffffff3b}
+.growth-sheet .sheet-form{height:80vh}
+.growth-sheet .body{padding-top:0}
+.growth-tabs{position:sticky;top:0;z-index:3;box-shadow:0 -10px 0 11px white,0 3px 0 6px white;margin:10px 0 15px}
+.growth-tabs.wide button,.g-status.wide button{padding:6px 1px;min-height:35px}
+.growth-tabs.wide button.on{color:white;background:var(--deep)}
+.growth-sheet .sub{margin:17px 0 9px}
+.growth-sheet .sub h2{font-size:17px}
+.growth-sheet .sub .link{font-size:12px}
+.growth-sheet .rank-panel{border-radius:19px}
+.next-rank,.xp-summary{display:flex;align-items:center;background:#fff6df;border-radius:16px;padding:11px 14px;gap:12px;color:#785122;width:100%;margin:11px 0 0;text-align:left}
+.next-rank span,.goal-row span{min-width:0;flex:1}
+.next-rank b,.goal-row b{display:block;font-size:14px}
+.next-rank small{color:#795d30;font-size:12px}
+.xp-summary{display:block;margin-bottom:18px}
+.xp-summary p{font-size:13px;margin:4px 0}
+.xp-summary small{color:#795d30}
+.growth-sheet details .intro{font-size:13px;margin:7px 0}
+.growth-sheet .xp-line{gap:6px}
+.goal-bar{border-radius:5px;overflow:hidden;width:100%;background:#dfe8de;height:5px}
+.goal-bar i{display:block;height:100%;background:var(--green);border-radius:5px}
+.goal-row{display:flex;width:100%;gap:10px;align-items:center;text-align:left;padding:11px 0;border-bottom:1px solid var(--rule)}
+.goal-row:last-child{border-bottom:0}
+.goal-row .gem-art{width:46px;flex:none}
+.goal-row>span>b,.goal-row>span>small{line-height:1.45}
+.goal-row>span>small{display:block;font-size:11px}
+.goal-row>span .goal-bar{margin-top:6px}
+.goal-row em,.trail-row em{font-style:normal;font-weight:620;font-size:12px;color:var(--green)}
+.goal-row>b{flex:1}
+.goal-row>.icon{color:var(--sub)}
+.gem-art{display:block;pointer-events:none}
+.pose-symbol [fill]:not([fill="none"]){fill:currentColor}
+.pose-symbol [stroke]{stroke:currentColor}
+.pose-symbol ellipse,.pose-symbol rect[width="140"],.pose-symbol [stroke="#318C6C"],.pose-symbol [stroke="#429472"]{display:none}
+.shelf-head>div:first-child{display:flex;align-items:baseline;gap:4px}
+.shelf-head button{font-size:12px;min-height:36px;color:var(--green);font-weight:600}
+.shelf-nav select{font-size:12px;border:0;border-radius:9px;background:var(--paper);color:var(--deep);min-height:33px;padding:3px 4px;margin-left:4px}
+.medal-tile b{flex-direction:column;justify-content:center}
+.medal-tile b em{font-style:normal;font-weight:550;display:block;font-size:11px;color:inherit;white-space:nowrap}
+.growth-sheet .trail-row{scroll-margin-top:62px}
+.medal-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.medal-tile{display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:17px;min-width:0;color:#41594f;
+  border:1px solid #e3eae3;background:linear-gradient(170deg,#fafbf7,#f2f6f2);padding:11px 6px 10px;text-align:center;position:relative}
+.medal-tile .gem-art{width:65%;max-width:74px}
+.medal-tile b{font-size:13px;line-height:1.45;flex:1;display:flex;align-items:center}
+.medal-tile time,.medal-tile span{font-size:11px;font-weight:550;color:#50695e}
+.medal-tile time{color:#7c5425}
+.medal-tile .goal-bar{width:87%}
+.medal-tile.won,.medal-face.won{background:radial-gradient(ellipse at 50% 18%,#fffdf4,#fff5db);border-color:#efd7a6;color:#694417}
+.medal-tile.won .gem-art,.medal-face.won .gem-art{filter:drop-shadow(0 3px 4px #6e480e21)}
+.medal-tile.pinned:after{content:"";position:absolute;top:-1px;right:11px;width:13px;height:19px;clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);background:var(--green)}
+.shelf-head,.medal-find,.shelf-nav,.trail-tools{display:flex;align-items:center;justify-content:space-between}
+.shelf-head{gap:10px;font-size:13px;font-weight:550;color:var(--sub)}
+.shelf-head b{color:var(--deep);font-size:24px}
+.shelf-head select{min-height:41px;padding:5px 8px;background:var(--soft);border-radius:12px;border:0;font-size:14px;color:var(--deep);font-weight:650}
+.medal-find{width:100%;border:1px solid #dce6dc;border-radius:13px;gap:9px;color:var(--sub);background:#fafbf8;padding:0 12px;margin:11px 0}
+.medal-find:focus-within{border-color:var(--green)}
+.medal-find input{flex:1;min-width:0;height:43px;color:var(--ink);background:transparent;border:none;outline:0;font-size:14px}
+.medal-parts{display:flex;gap:3px;padding:9px 0 0}
+.medal-parts button{flex:1;min-height:35px;font-size:12px;border-radius:9px;line-height:1.4;color:#435c50}
+.medal-parts button.on{color:white;background:var(--green)}
+.shelf-nav,.trail-tools{font-size:13px;min-height:49px;gap:7px;color:var(--sub)}
+.shelf-nav button,.trail-tools button{color:var(--green);font-weight:630;min-height:42px}
+.shelf-nav span,.trail-tools span{color:#6a7769;min-width:48px;text-align:center}
+.shelf-nav small{font-size:12px}
+.no-medals{text-align:center;color:var(--sub);padding:30px 0}
+.medal-face{border-radius:21px;padding:15px 25px 16px;color:var(--deep);background:radial-gradient(ellipse at 50% 18%,#fefff9,#edf4ed);text-align:center}
+.medal-face .gem-art{width:104px;margin:6px auto 10px}
+.medal-face>small{font-size:12px;color:inherit}
+.medal-face h2{font-size:21px}
+.medal-face b{display:block;font-size:13px;margin:5px 0 0}
+.medal-face p{font-size:13px;margin-top:4px}
+.medal-face .goal-bar{height:7px;margin:13px 0 5px}
+.medal-face.won .goal-bar i{background:#c9822b}
+.medal-rule{font-size:14px;margin:15px 2px 10px}
+.medal-rule p{line-height:1.65;margin:5px 0}
+.medal-next{color:var(--deep);background:var(--paper);font-size:14px;font-weight:600;padding:10px 13px;min-height:46px;border-radius:13px;width:100%;margin:10px 0 0;text-align:left;justify-content:space-between}
+.series-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(73px,1fr));gap:7px}
+.series-steps button{border:1px solid var(--rule);border-radius:12px;color:#526c5e;min-height:41px;gap:3px;font-size:12px;font-weight:590;background:var(--paper)}
+.series-steps button.lit{color:var(--deep);background:var(--soft)}
+.series-steps button.chosen{color:white;background:var(--green)}
+.trail-head,.trail-art{display:block;width:100%;text-align:left}
+.trail-art,.map-region{background:linear-gradient(125deg,var(--land) 35%,var(--sky));border-radius:19px;color:white;position:relative;isolation:isolate;overflow:hidden}
+.trail-art{padding:16px 18px}
+.trail-art small,.map-region small{color:white;display:block;font-size:12px}
+.trail-art b{display:block;font-size:20px;letter-spacing:.02em;margin:2px 0 6px}
+.trail-art span{display:inline-flex;gap:1px;align-items:center;font-size:12px;background:#12251c33;padding:4px 9px;border-radius:20px;color:#fffde7}
+.trail-scene{width:50%;position:absolute;z-index:-1;right:-1px;bottom:0}
+.rank-land svg{position:relative}
+.trail-tools .locate{background:var(--soft);color:var(--deep);padding:6px 11px;min-height:32px;border-radius:20px;font-size:12px}
+.trail-list{position:relative}
+.growth-sheet .earlier-levels,.next-stop{position:relative;background:white;padding:0 0 5px;margin:0;border:0}
+.growth-sheet .earlier-levels summary{font-size:13px;color:var(--green);font-weight:550;background:var(--paper);border-radius:12px;padding:9px 13px}
+.next-stop{padding:0 10px}
+.next-stop button{justify-content:space-between;width:100%}
+.trail-list:before{content:"";width:2px;position:absolute;background:#d7e8da;top:26px;bottom:26px;left:25px}
+.trail-row{display:flex;align-items:center;gap:12px;min-height:57px;padding:7px 10px;position:relative;border-radius:14px}
+.trail-row i{display:grid;place-items:center;font-style:normal;height:32px;width:32px;background:#f0f3ed;flex:none;border-radius:50%;color:#657b6b;font-size:13px;font-weight:600;border:2px solid white}
+.trail-row span{flex:1}
+.trail-row small{display:block;font-size:11px}
+.trail-row b{display:block;font-size:14px;font-weight:610}
+.trail-row em{font-size:12px;color:#58685e}
+.trail-row.passed i{background:var(--soft);color:var(--green)}
+.trail-row.passed em{font-weight:500}
+.trail-row.focus{background:#fff7e0}
+.trail-row.here{background:#e7f4ec;color:var(--deep)}
+.trail-row.here i{background:var(--green);color:white;border-color:#e7f4ec}
+.trail-row.here em{padding:4px 7px;border-radius:12px;background:white;color:var(--green)}
+.trail-picker .body{padding-top:0}
+.trail-art:after,.map-region:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--land) 15%,transparent 86%);z-index:-1}
+.trail-row{text-align:left;width:100%;gap:9px}
+.trail-row>.icon{color:var(--sub)}
+.trail-row .real-label{color:#8c5521;font-weight:600}
+.growth-tabs.wide button:nth-child(2){flex:1.45}
+.growth-tabs.wide button:nth-child(4){flex:1.17}
+.stage-map{margin:10px 0 19px}
+.map-region{padding:14px 17px;text-align:left}
+.map-region b{display:block;font-size:17px}
+.map-region .trail-scene{width:126px}
+.stage-map button,.norm-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;text-align:left;min-height:50px;border-bottom:1px solid var(--rule);padding:9px 12px}
+.stage-map button span{flex:1;font-weight:550}
+.stage-map button small{display:block;font-size:11px;color:#865222;font-weight:540}
+.stage-map button b{width:41px;color:var(--green)}
+.stage-map button em{color:var(--sub);font-size:12px;font-style:normal}
+.stage-map button.here{background:var(--soft);border-radius:12px}
+.stage-map button.passed b{color:#536959}
+.gate-box,.level-reference{padding:14px 15px;margin:11px 0;border-radius:16px;font-size:14px;line-height:1.6;background:var(--paper)}
+.gate-box .goal-bar{margin:10px 0 5px}
+.gate-box p,.level-reference p{margin:6px 0;font-size:14px}
+.gate-box>small,.level-reference>small{display:block}
+.gate-feature{background:#e7f5ef;color:var(--deep);padding:15px}
+.gate-feature b{font-size:16px}
+.gate-feature small{color:#376354}
+.gate-item{display:flex;align-items:flex-start;font-size:13px;text-align:left;gap:7px;padding:9px 0;border-top:1px solid var(--rule)}
+.gate-item>span{flex:1}
+.gate-item small{display:block;font-size:11px}
+.gate-item>b{color:var(--green);min-width:38px}
+.gate-item>em,.skill-evidence summary em{font-style:normal;font-weight:550;color:var(--sub);font-size:12px}
+.skill-evidence summary{display:flex;align-items:center;gap:7px;text-align:left}
+.skill-evidence summary>span{flex:1}
+.skill-evidence summary small{font-weight:500;display:block}
+.skill-evidence summary em.verified{color:var(--green)}
+.skill-evidence summary b{font-size:14px}
+.skill-evidence p,.scale-row p{font-size:13px;color:#495e52;line-height:1.6;margin:6px 0}
+.ability-compare,.norm-chooser,.level-times{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.ability-compare span{background:var(--paper);font-size:13px;border-radius:11px;padding:10px 9px;font-weight:620}
+.ability-compare span+span{background:var(--soft);color:var(--deep)}
+.ability-compare small{display:block;font-size:11px;font-weight:540}
+.level-reference{background:#fff6df;color:#724823}
+.level-reference header{display:flex;align-items:center;justify-content:space-between}
+.level-reference small{color:#806035}
+.level-times{margin:8px 0;font-size:13px}
+.scale-row{border-bottom:1px solid var(--rule);padding:10px 0;font-size:14px}
+.scale-row b{color:var(--deep)}
+.scale-table{width:100%;table-layout:fixed;border-collapse:collapse;text-align:center;font-size:13px}
+.scale-table td,.scale-table th{padding:10px 0;border-bottom:1px solid var(--rule)}
+.scale-table th:first-child{width:44%;text-align:left}
+.scale-table small{display:block;font-weight:450;font-size:11px}
+.scale-table thead{background:var(--soft);color:var(--deep)}
+.scale-table thead th:first-child{padding-left:9px}
+.norm-table{margin:13px 0 8px}
+.norm-table th:first-child{width:30%}
+.norm-table .hit{color:var(--green);background:#f1f8ee;font-weight:620}
+.norm-chooser{align-items:end}
+.norm-chooser input,.norm-chooser select{width:100%;min-width:0}
+.norm-chooser select{height:46px;font-weight:500;background:#f6f8f4;border:1px solid #e0e8df;border-radius:13px;padding:8px 10px}
+.norm-row small{flex:1;text-align:right}
+.norm-row b{font-size:13px}
+@media(max-width:360px){
+  .scale-table td,.scale-table th{font-size:12px}
+  .trail-row>.icon{display:none}
+  .norm-chooser .field input,.norm-chooser .field select{padding:9px 6px;font-size:13px}
+  .stage-map button{gap:7px;font-size:13px;padding:9px 6px}
+  .stage-map button small{font-size:10px}
+  .gate-item,.level-times{font-size:12px}
+  .goal-row>span>small{font-size:11px}
+}
+.toast button.undo{white-space:nowrap;flex:none}
+@media(max-width:360px){
+  .medal-shelf{gap:6px}
+  .medal-tile{padding:9px 4px}
+  .shelf-head{gap:6px}
+  .shelf-head select{font-size:13px;padding:4px}
+  .shelf-head b{font-size:20px}
+  .shelf-head>div:first-child{font-size:12px}
+  .shelf-nav select{max-width:74px}
+  .shelf-nav{font-size:12px;gap:5px}
+  .shelf-nav small{font-size:11px}
+  .medal-tile b{font-size:12px}
+  .medal-tile time,.medal-tile span{font-size:10px}
+  .trail-row{padding-right:6px;gap:7px}
+  .trail-row b{font-size:13px}
+  .trail-row em{font-size:11px}
+  .trail-art{padding:13px}
+  .trail-art b{font-size:18px}
+  .medal-parts button,.goal-row em{font-size:11px}
+  .goal-row{gap:6px}
+  .goal-row .gem-art{width:38px}
+  .rank-score{font-size:11px}
+  .rank-score b{font-size:13px}
+  .growth-tabs.wide button,.g-status.wide button{font-size:12px}
+  .growth-sheet .sub h2{font-size:16px}
+  .growth-sheet .sub .link{font-size:11px}
+  .toast{padding:10px 12px;gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .medal-face.won .gem-art{animation:honor .44s ease-out}
+  @keyframes honor{0%{transform:translateY(4px) scale(.84) rotate(-5deg)}70%{transform:translateY(-2px) scale(1.05) rotate(2deg)}100%{transform:none}}
+}

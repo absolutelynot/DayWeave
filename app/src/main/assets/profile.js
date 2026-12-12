@@ -96,7 +96,7 @@ function startExport(){
   confirmAction('导出本机数据','JSON 明文包含饮食资料、餐食、排便和测量数据，不含图片。照片与报告图请在「照片与对比」中单独导出。请保存在可信位置。',()=>{
     if(native) native.exportFile();
     else {
-      const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));
+      const url=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
       const a=document.createElement('a'); a.href=url; a.download='dayweave-'+dateNow+'.json';
       a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }

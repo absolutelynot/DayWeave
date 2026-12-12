@@ -3,18 +3,20 @@ package app.dayweave.mobile;
 import android.content.Context;
 import android.util.AtomicFile;
 
-import org.json.JSONObject;
+import android.util.JsonReader;
+import android.util.JsonToken;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 
 /** The single local document is replaced atomically, even when the process is killed. */
 final class LocalStore {
-    static final int LIMIT = 8 * 1024 * 1024;
+    static final int LIMIT = 32 * 1024 * 1024;
     private final AtomicFile document;
 
     LocalStore(Context context) {
@@ -45,15 +47,42 @@ final class LocalStore {
         }
     }
 
+    // Avoid building a second full tree of years of data after validation in storage.js.
+    private static boolean hasEnvelope(String value) throws IOException {
+        boolean format = false, version = false, days = false, settings = false;
+        try (JsonReader json = new JsonReader(new StringReader(value))) {
+            json.beginObject();
+            while (json.hasNext()) {
+                switch (json.nextName()) {
+                    case "format":
+                        format = "dayweave".equals(json.nextString());
+                        break;
+                    case "version":
+                        version = json.nextInt() == 1;
+                        break;
+                    case "days":
+                        days = json.peek() == JsonToken.BEGIN_OBJECT;
+                        json.skipValue();
+                        break;
+                    case "settings":
+                        settings = json.peek() == JsonToken.BEGIN_OBJECT;
+                        json.skipValue();
+                        break;
+                    default:
+                        json.skipValue();
+                }
+            }
+            json.endObject();
+            return format && version && days && settings && json.peek() == JsonToken.END_DOCUMENT;
+        }
+    }
+
     synchronized boolean save(String value) {
         FileOutputStream stream = null;
         try {
             byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
             if (bytes.length > LIMIT || bytes.length == 0) return false;
-            JSONObject doc = new JSONObject(value);
-            if (!"dayweave".equals(doc.optString("format")) || doc.optInt("version") != 1
-                    || doc.optJSONObject("days") == null || doc.optJSONObject("settings") == null)
-                return false;
+            if (!hasEnvelope(value)) return false;
             stream = document.startWrite();
             stream.write(bytes);
             document.finishWrite(stream);

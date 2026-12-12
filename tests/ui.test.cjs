@@ -260,3 +260,42 @@ test('selecting a quantity only updates its active parent, leaving the record an
   assert.equal(app('field.value'),'');
   assert.equal(app('C.recordDays(db).length'),0);
 });
+test('growth routes, large medal catalogue and material stages render offline with bounded grids',()=>{
+  const app=launch();
+  app('const view=GrowthView, p=G.profile(db,dateNow), s={p,stop:1,page:0,group:"",part:"",status:"all",query:""}');
+  const handlers=app('Object.keys(actions)');
+  const render=code=>{
+    const html=app(code);
+    assert.doesNotMatch(html,/NaN|undefined|null/);
+    for(const [,key] of html.matchAll(/data-a="(.*?)"/g))assert.ok(handlers.includes(key),'missing '+key);
+    return html;
+  };
+  assert.match(render('view.home(p)'),/第一批徽章/);
+  assert.match(render('view.points(p)'),/每周/);
+  const map=render('view.mapMarkup({p})');
+  assert.equal((map.match(/data-a="levelDetail"/g)||[]).length,30);
+  assert.match(map,/运动健将/);
+  assert.match(render('view.path({...s,stop:30})'),/Lv.30/);
+  assert.match(render('GrowthAbility.overview(p)'),/能力关卡/);
+  assert.match(render('GrowthAbility.comparison({sex:"f",band:25,reps:14})'),/跪卧撑/);
+  const shelf=render('view.shelf(s)');
+  assert.equal((shelf.match(/class="medal-tile/g)||[]).length,12);
+  assert.ok(shelf.indexOf('初次出发')<shelf.indexOf('全组达标'));
+  assert.match(shelf,/稳扎稳打/);assert.match(shelf,/medalJump/);
+  assert.match(render('view.shelf({...s,query:"<img>"})'),/&lt;img&gt;/);
+  assert.match(render('view.detail(p,p.medals.find(m=>m.id==="triple.10"))'),/引体三乘十/);
+  assert.match(render('view.detail(p,p.medals.find(m=>m.id==="gym.12"))'),/下一枚 · 力量足迹 · 20/);
+  assert.equal(app('Moves.ids.filter(id=>window.poseMark(id).includes("pose-symbol")).length'),28);
+  for(let i=0;i<6;i++)assert.match(render('GrowthArt.scene(G.regions['+i+'])'),/trail-scene/);
+});
+test('the training toast distinguishes a new medal without XP from an unchanged save and an upgrade',()=>{
+  const app=launch();
+  app('const originDate="2024-06-03", endDate=C.shift(originDate,6);dateNow=endDate;const train=(d,n)=>C.writeEntry(d,C.shift(originDate,n),"gym",{kind:"gym",title:"训练",hint:"",time:"16:00",status:"done",workout:[{id:"push",goal:5,unit:"次",sets:[{done:true,reps:5}]}]});const a=C.create(originDate),b=C.clone(a);train(b,0);const c=C.clone(b);train(c,1);const d=C.clone(c);train(d,3);const e=C.clone(d);train(e,6)');
+  assert.match(app('rewardSummary(a,b,"完成").text'),/点亮 2 枚/);
+  assert.equal(app('rewardSummary(b,c,"完成").text.includes("升级到 Lv.2")'),true);
+  assert.equal(app('rewardSummary(d,e,"完成").tab'),'shelf');
+  assert.deepEqual(Array.from(app('rewardSummary(d,e,"完成").ids')),['move-push.4']);
+  assert.equal(app('GrowthView.shelf({p:G.profile(e,dateNow),fresh:["move-push.4"]}).includes("初次出发")'),false);
+  assert.doesNotMatch(app('rewardSummary(d,e,"完成").text'),/XP/);
+  assert.equal(app('rewardSummary(e,C.clone(e),"完成").text'),'完成');
+});

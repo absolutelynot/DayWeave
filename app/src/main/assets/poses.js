@@ -278,6 +278,11 @@
     lateral:['双手自然下垂','两侧抬起'],pull:['双手正握','向上拉起'],
     prone:['俯视 · 俯卧屈肘','轻收肩胛'],walk:['放松摆臂','自然迈步']
   };
+  // Compact, single-colour versions reuse the movement illustrations on achievement medals.
+  window.poseMark=id=>{
+    const horizontal=['push','plank','bridge','floor','bird','deadbug'].includes(id);
+    return `<svg class="pose-symbol" x="17" y="22" width="38" height="29" viewBox="${horizontal?'4 49 168 96':'10 0 156 139'}">${frame[id](1)}</svg>`;
+  };
   window.poseArt=(id,large=false)=>{
     if(!captions[id])return '';
     const layout=['push','plank','bridge','floor','bird','deadbug'].includes(id)?'0 44 176 97':'0 0 176 142';
