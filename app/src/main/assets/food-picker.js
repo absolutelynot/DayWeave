@@ -1,0 +1,188 @@
+'use strict';
+// A picker has a working copy. Backing out does not change the caller's plate.
+function foodChooseMenu(){
+  const {t,kind}=currentSheet().foodLog;
+  openSheet('挑一份'+N.kinds[kind],'',null,'f-menu');
+  currentSheet().menu={t,kind,group:'',prefs:N.preferences(db,t)};
+  showFoodMenu();
+}
+function showFoodMenu(){
+  const {form,menu}=currentSheet(),{t,kind,group,prefs}=menu;
+  const all=N.options(db,t,group,true),goal=day===dateNow?N.target(db,day):null;
+  const preferred=N.options(db,t).map(r=>r.id);
+  all.sort((a,b)=>Number(preferred.includes(b.id))-Number(preferred.includes(a.id)));
+  form.innerHTML=`<div class="body">
+    ${(t.slot||'main')==='main'?foodChoices([['','全部'],...Object.entries(K.cuisines)],group,'foodGroup','f-menu-groups'):''}
+    <p class="caption">共 ${all.length} 套 · 按偏好优先排列，选中后还可调整食材和份量。</p>
+    ${all.map(r=>{
+      const p=N.cook(r,goal,kind,prefs),v=N.macros(p);
+      return button(`<span class="row-text"><b>${r.name}</b><small>${esc(portionHint(p,prefs,3))}</small>
+        <small>${foodTerms(v)}</small></span><span class="f-menu-energy">${fnum(v.kcal)}<small>千卡</small></span>${arrow(16)}`,'foodMenuUse',r.id,'row f-menu-row');
+    }).join('')||empty('bowl','没有匹配的搭配','可以换个菜系，或返回用自选食材组合。')}
+  </div>`;
+  form.scrollTop=0;
+}
+function foodFavorite(){
+  const plate=foodDraft(currentSheet().foodLog),id=N.marker(plate);
+  if(!plate.parts.length)return;
+  const starred=N.favorites(db).some(p=>N.marker(p)===id);
+  if(commit(d=>{
+    const data=N.ensure(d),stars=data.stars||[];
+    if(starred)data.stars=stars.filter(p=>N.marker(p)!==id);
+    else{
+      if(stars.length>=32)throw Error('常吃已存满 32 份，请先移除一份');
+      data.stars=[C.clone(plate),...stars];
+    }
+  },{message:starred?'已从常吃移除':'已存为常吃 · 保留当前份量'}))foodRefresh();
+}
+function foodSaved(){
+  const {t}=currentSheet().foodLog;
+  openSheet('常吃与最近记录','',null,'f-saved');
+  currentSheet().savedFor=t;
+  renderSaved();
+}
+function renderSaved(){
+  const sheet=currentSheet(),{form,savedFor:t}=sheet,pref=N.preferences(db,t);
+  const stars=N.favorites(db),logs=N.recent(db,day,t,12);
+  sheet.choices=stars.concat(logs.map(v=>v.plate));
+  const render=(plate,i,date)=>{
+    const allowed=N.compatible(plate,pref),label=allowed?N.name(plate):N.name(plate)+' · 当前回避';
+    const detail=(date?date+' · ':'')+foodEnergy(N.macros(plate));
+    return `<div class="f-saved-line">
+      ${button(`<span class="row-text"><b>${esc(label)}</b><small>${esc(portionHint(plate,pref,3))}</small><small>${detail}</small></span>${arrow(17)}`,'foodReuse',i,'row')}
+      ${!date?symbol('x','foodForget','移除常吃组合',i,'muted'):''}
+    </div>`;
+  };
+  $('.body',form).innerHTML=`<b>我的常吃 · ${stars.length} / 32</b>
+    ${stars.map((p,i)=>render(p,i)).join('')||'<p class="caption">选好吃的内容，点名称旁的爱心，就能把这份组合和份量一起保存。</p>'}
+    <h3>最近吃过的同类餐食</h3>
+    ${logs.map((v,i)=>render(v.plate,i+stars.length,v.date)).join('')||'<p class="caption">暂无符合当前偏好的同类记录。记录一次份量后就可复用。</p>'}`;
+}
+function probeFoods(){
+  const s=currentSheet().foodLog,plate=foodDraft(s),pref=N.preferences(db,s.t);
+  openSheet('自选食材',`<label class="f-search">${I('search',19)}<input name="query" type="search" placeholder="可选搜菜名、食材或别称" maxlength="40" aria-label="查找食材"></label>
+    <div class="f-picker-main"></div>`,null,'f-pick');
+  const sheet=currentSheet();
+  sheet.picker={plate,pref,group:'common',query:''};
+  sheet.form.oninput=ev=>{
+    if(ev.target.name==='query'){sheet.picker.query=ev.target.value.trim().toLowerCase();renderFoods();}
+  };
+  renderFoods();
+}
+function mealStepper(code,qty){
+  const food=K.foods[code];
+  return `<div class="f-counter">
+    ${button(I('minus',15),'foodStep',code,'','-1','减少'+food.name)}
+    ${button(`<b>${qty.value||qty.mass}</b>${qty.value?'<small>'+qty.mass+'</small>':''}`,'foodPart',code,'f-qty','','调整'+food.name)}
+    ${button(I('plus',15),'foodStep',code,'','1','增加'+food.name)}
+  </div>`;
+}
+function renderFoods(){
+  const {form,picker}=currentSheet(),{plate,pref,group,query}=picker;
+  const quick=['rice','greens','egg','chicken','pork','beef','tofu','milk','oats','apple','greek','oil'];
+  const permitted=food=>!food.avoid.some(v=>pref.avoid.includes(v));
+  const all=Object.values(K.foods),available=all.filter(permitted);
+  const list=query?available.filter(f=>(f.name+f.alias).toLowerCase().includes(query)):
+    group==='common'?quick.map(k=>K.foods[k]).filter(permitted):available.filter(f=>f.group===group);
+  const before=form.scrollTop,totals=N.macros(plate);
+  $('.f-picker-main',form).innerHTML=`${foodChoices([['common','常用'],...Object.entries(K.groups)],query?'':group,'foodCategory','f-menu-groups')}
+    <p class="caption">轻点「＋」加一份，再点按半份增减。点名称可直接选克数。${pref.avoid.length?'已隐藏回避食材。':''}</p>
+    ${list.map(food=>{
+      const code=food.id,item=plate.parts.find(p=>p.code===code),unit=N.portion(code,pref);
+      const p=item||{code,grams:unit},qty=N.serving(p,pref);
+      return `<div class="f-line">
+        ${button(`<span class="row-text"><b>${food.name}<em>${item?'已选':qty.text}</em></b><small>${foodTerms(N.foodValue(p),1)}</small></span>`,'foodPart',code,'f-line-name')}
+        ${item?mealStepper(code,qty):button(I('plus',18),'foodStep',code,'f-add','1','加一份'+food.name)}
+      </div>`;
+    }).join('')||'<p class="caption">没有匹配的食物，请切换类别或检查饮食偏好。</p>'}
+    <div class="f-save"><div><b>已选 ${plate.parts.length} 项</b><small>${foodEnergy(totals)}</small></div>
+      ${button('回到这餐','foodPickDone','','primary')}</div>`;
+  form.scrollTop=before;
+}
+function foodPartValue(sheet,code){
+  const state=sheet.foodLog,plate=state?foodDraft(state):sheet.picker.plate;
+  const pref=state?N.preferences(db,state.t):sheet.picker.pref;
+  const part=plate.parts.find(p=>p.code===code);
+  return {plate,pref,grams:part?.grams||0,unit:N.portion(code,pref)};
+}
+function foodPartChange(code,grams){
+  const sheet=currentSheet(),{plate}=foodPartValue(sheet,code);
+  N.setPart(plate,code,grams);
+  if(sheet.picker)renderFoods();
+  else{
+    sheet.foodLog.changes[code]=grams;
+    foodRefresh();
+  }
+}
+function foodPart(code){
+  const {pref,grams,unit}=foodPartValue(currentSheet(),code),food=K.foods[code];
+  const weights=foodOptions(1,20,1,'g').concat(foodOptions(25,500,5,'g'),foodOptions(525,1500,25,'g'),foodOptions(1600,3000,100,'g'));
+  const initial=grams||unit;
+  if(!weights.some(([v])=>v===initial)){
+    weights.push([initial,initial+' g']);weights.sort((a,b)=>a[0]-b[0]);
+  }
+  const form=openSheet(food.name+' · 份量',`<div class="f-part-main"></div>
+    ${foodSelect('grams','按克数选择',weights,initial,'')}
+    <div class="f-part-result"></div>
+    <p class="caption">份量为估计的可食部分。手的大小、装得松紧和水分会影响结果。数据参考${food.source?' USDA FoodData Central · '+food.source:'中国食物成分表 · 蒸米饭均值'}。</p>
+    ${submit('用这个份量',grams?button('移除','foodDrop','','secondary b-delete'):'')}`,f=>{
+      const value=Number(f.elements.grams.value);
+      closeSheet();foodPartChange(code,value);
+    },'f-part');
+  currentSheet().part={code,unit,pref};
+  form.onchange=renderAmount;
+  renderAmount();
+}
+function renderAmount(){
+  const {form,part:{code,unit,pref}}=currentSheet(),grams=Number(form.elements.grams.value);
+  const single=N.foodValue({code,grams:unit}),food=K.foods[code],qty=N.serving({code,grams},pref);
+  const list=[.25,.5,1,1.5,2,3].map(k=>[Math.round(k*unit*10)/10,(k===.25?'¼':k===.5?'半':k+' ')+food.measure]);
+  $('.f-part-main',form).innerHTML=`<div class="f-portion-tip">
+    <b>1 ${food.measure}约 ${unit} g</b><p>${foodTerms(single,1)}</p>
+  </div>${foodChoices(list,grams,'foodAmount','f-portion-grid')}`;
+  $('.f-part-result',form).innerHTML=`<div class="f-preview"><div class="flex"><b>${qty.text}</b><b>${foodEnergy(N.foodValue({code,grams}))}</b></div>
+    ${foodBars(N.foodValue({code,grams}))}</div>`;
+}
+Object.assign(actions,{
+  foodMenu:foodChooseMenu,foodPicker:probeFoods,foodPart,foodStar:foodFavorite,foodSaved,
+  foodGroup(v){currentSheet().menu.group=v;showFoodMenu();},
+  foodMenuUse(v){
+    const {kind,prefs}=currentSheet().menu;
+    const p=N.cook(K.lookup[v],day===dateNow?N.target(db,day):null,kind,prefs);
+    closeSheet();foodUsePlate(p,'套餐');
+  },
+  foodReuse(v){
+    const {choices,savedFor}=currentSheet(),plate=choices[Number(v)];
+    if(!N.compatible(plate,N.preferences(db,savedFor)))return toast('这份组合含当前回避的食材，已保留但不带入');
+    closeSheet();foodUsePlate(plate,'常吃');
+  },
+  foodForget(v){
+    const marker=N.marker(currentSheet().choices[Number(v)]);
+    confirmAction('从常吃中移除？','只移除这个快捷选项，已经记过的餐食保留。',()=>{
+      if(commit(d=>{N.ensure(d).stars=N.favorites(d).filter(p=>N.marker(p)!==marker);}))renderSaved();
+    },'移除',true);
+  },
+  foodCategory(v){
+    const {form,picker}=currentSheet();form.elements.query.value='';picker.query='';picker.group=v;renderFoods();form.scrollTop=0;
+  },
+  foodPickDone(){
+    const {plate}=currentSheet().picker;
+    closeSheet();
+    if(plate.parts.length)foodUsePlate(plate,'已选份量');
+    else {currentSheet().foodLog.base=null;foodRefresh();}
+  },
+  foodStep(code,direction){
+    const {grams,unit,pref}=foodPartValue(currentSheet(),code);
+    if(!grams&&Number(direction)<0)return;
+    const g=!grams?unit:Math.max(0,Math.round((grams+Number(direction)*N.step(code,pref))*10)/10);
+    foodPartChange(code,g);
+  },
+  foodAmount(v){
+    const select=currentSheet().form.elements.grams;
+    if(!Array.from(select.options).some(o=>o.value===v))select.add(new Option(v+' g',v));
+    select.value=v;renderAmount();
+  },
+  foodDrop(){
+    const {code}=currentSheet().part;closeSheet();foodPartChange(code,0);
+  }
+});

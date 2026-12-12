@@ -47,6 +47,10 @@ function taskSummary(t){
   }
   if(t.type==='weigh' && C.dayData(db,day).measure && C.dayData(db,day).measure.weight)
     return C.dayData(db,day).measure.weight+' kg · 已记录';
+  if(e.plate)return (t.status==='done'?'已记 · ':'待确认 · ')+N.name(e.plate)+' · 约 '+Math.round(N.macros(e.plate).kcal)+' 千卡';
+  if(t.type==='meal'&&!e.note&&!e.choice&&page==='home'&&day===dateNow){
+    const idea=mealIdea(t,day);if(idea)return idea;
+  }
   if(e.minutes) return e.minutes+' 分钟'+(e.pace?' · '+e.pace+' / 公里':'')+(e.hr?' · '+e.hr+' 次/分':'');
   return [e.choice,e.note].filter(Boolean).join(' · ') || (e.foods||[]).join('、') || t.hint || C.types[t.type][0];
 }
@@ -79,6 +83,7 @@ function homeView() {
       <div class="progress" role="progressbar" aria-label="已完成" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${summary.pct}"><i style="width:${summary.pct}%"></i></div>
       ${button(`<span>${esc(nextText)}</span>${arrow(14)}`,next?'task':list.length?'memo':'add',next?next.id:'','next-action')}
     </section>
+    ${future?'':foodStrip(day)}
     ${data.test?`<div class="card compact test-teaser">${row('target','体能测试','查看数据与动作反馈','test','','lilac')}</div>`:''}
     ${sub(now?'今日日程':future?'日程预览':'当日日程',future?linkBtn('添加安排','newTask'):segment([['all','全部'],['open','待完成']],filter,'filter'))}
     <div class="task-list">${cards.map(t=>taskRow(t,next && next.id===t.id && now)).join('') ||
@@ -94,7 +99,7 @@ function planView(){
   return viewHeading('我的计划',button(I('adjust',17)+' 调整计划','planPrefs','','inline'))+
    `${trainingBoard()}
     <div class="card compact guide-links">${weightSchedule()}
-      ${row('bowl','外卖怎么选','按菜系选组合，保留主食和蔬菜','food','','apricot')}
+      ${row('bowl','点餐灵感','按偏好选午晚餐，调整份量和每日营养目标','food','','apricot')}
       ${row('timer','跟练设置','组数、次数或时长、休息与倒计时提醒','coachSettings')}</div>
     ${sub('重复日程',linkBtn('添加','newRoutine'))}
     <div class="card compact routine-list">${rules.map(r=>button(taskBadge(r,20)+
@@ -153,6 +158,7 @@ function recordsView() {
       ${row('scan','Fitdays 报告',days.find(d=>db.days[d].measure && db.days[d].measure.report)?'最近一次 · '+days.find(d=>db.days[d].measure && db.days[d].measure.report):'从报告图导入体重和身体成分','reportList','','blue')}
       ${row('photos','照片与对比','同角度并排或滑动查看','album')}
       ${row('target','体能测试',days.find(d=>db.days[d].test)?'最近一次 · '+days.find(d=>db.days[d].test):'记录力量、快走和动作反馈','tests','','lilac')}</div>
+    ${foodSection()}
     ${bowelSection()}
     ${progressSection()}
     ${sub('打卡历史',linkBtn('按日期查看','calendar'))}
@@ -169,6 +175,8 @@ function meView() {
     ${sub('日程与训练')}
     <div class="card compact">
     ${row('target','目标与器械',equipment,'profile')}
+    ${row('bowl','每日营养目标',foodGoalLabel(),'foodGoal','','apricot')}
+    ${row('apple','饮食偏好与份量','口味、回避食材、每拳米饭的大小','foodPrefs')}
     ${row('dumbbell','哑铃配重与进阶',(P.auto(db)?'自动调节已开启':'自动调节已关闭')+' · 档位与计算','equipment','','lilac')}
     ${row('timer','跟练设置','训练量、组间休息、声音与振动','coachSettings')}
     ${row('bell','日程提醒',s.notifications?(native && !native.notificationsAllowed()?'请打开系统通知权限':'已开启'):'未开启','notices','','sand')}
@@ -204,6 +212,7 @@ function showHistory(date) {
   const m=data.measure||{};
   const parts=Object.entries(C.metrics).filter(([k])=>m[k]!=null).map(([k,[n,u]])=>n+' '+m[k]+' '+u);
   openSheet(date+' '+C.weekName(date),`<div class="card compact">
+    ${N.meals(db,date).length?row('bowl','饮食回顾',foodDigest(date),'foodDay',date,'apricot'):''}
     ${bowelDateRow(date)}
     ${data.test?row('target','体能测试','查看测试和体感','datedTest',date,'lilac'):''}
     ${m.report?row('scan','Fitdays 报告',m.time||date,'reportEdit',date,'blue'):''}

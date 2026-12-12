@@ -4,6 +4,8 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -181,6 +183,19 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String read() { return store.load(); }
         @JavascriptInterface public boolean write(String data) { return store.save(data); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        // Android 13+ already displays a copy confirmation. No clipboard reads.
+        @JavascriptInterface public int copyOrder(String text) {
+            if (!alive || text == null || text.isEmpty() || text.length() > 100) return 0;
+            try {
+                ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+                if (clipboard == null) return 0;
+                clipboard.setPrimaryClip(ClipData.newPlainText("日循点单", text));
+                return Build.VERSION.SDK_INT >= 33 ? 2 : 1;
+            } catch (RuntimeException unavailable) {
+                return 0;
+            }
+        }
+
         @JavascriptInterface public String repository() { return BuildConfig.REPOSITORY; }
         @JavascriptInterface public boolean notificationsAllowed() { return Reminders.allowed(MainActivity.this); }
         @JavascriptInterface public boolean schedule(String queue) {

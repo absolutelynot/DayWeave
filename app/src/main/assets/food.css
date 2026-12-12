@@ -1,0 +1,182 @@
+/* A small nutrition summary, a single meal suggestion and a touch-first portion editor. */
+.f-invite,.f-strip{width:100%;margin-top:13px;text-align:left}
+.f-invite{justify-content:flex-start;gap:12px;padding:12px 14px}
+.f-invite>.badge{width:35px;height:35px;border-radius:12px}
+.f-invite>.icon{color:var(--muted)}
+.f-invite small{margin-top:1px}
+.f-strip{display:block;padding:13px 15px}
+.f-strip>.flex{font-size:14px}
+.f-strip>.flex>span,.f-top,.f-daily>.flex>span,.f-person summary,.f-person summary span,
+.f-name,.f-eyebrow span,.f-nav-action,.f-search,.f-saved-line{display:flex;align-items:center;gap:5px}
+.f-strip>.flex>span{color:var(--green);font-size:12px}
+.f-strip>small{margin-top:6px;display:block}
+.f-bars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:8px;min-width:0}
+.f-macro{display:flex;flex-direction:column;gap:2px;font-size:15px;min-width:0}
+.f-macro b{letter-spacing:-.01em}
+.f-macro em,.f-line em{font-style:normal;font-weight:460;font-size:12px;color:var(--sub)}
+.f-macro>i{width:100%;height:5px;margin-top:3px;background:#e7ece5;border-radius:6px;display:block}
+.f-macro>i>i{height:100%;display:block;border-radius:6px;background:var(--tone)}
+.f-c{--tone:#db8d3f}
+.f-p{--tone:#348362}
+.f-f{--tone:#8588c1}
+.f-macro small{display:flex;gap:5px;align-items:center}
+.f-macro small:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--tone)}
+.f-settings .chips span{min-height:41px}
+.f-settings .control{margin-bottom:18px}
+.f-settings .bottom-actions,.f-part .bottom-actions{background:white;position:sticky;bottom:0;padding:10px 0;
+  border-top:1px solid var(--rule);z-index:3}
+.f-settings .body,.f-part .body{padding-bottom:0}
+.f-meta,.f-top{margin:-5px 0 8px}
+.f-person summary,.f-note summary,.f-balance summary{font-size:14px;cursor:pointer;min-height:40px;list-style:none}
+.f-person summary::-webkit-details-marker,.f-note summary::-webkit-details-marker,.f-balance summary::-webkit-details-marker{display:none}
+.f-person summary{justify-content:space-between}
+.f-person summary span{color:var(--green);font-size:13px}
+.f-person{padding:5px 12px;background:#f5f7f3;border-radius:14px;border:1px solid var(--rule);margin:5px 0 14px}
+.f-person[open]{padding-bottom:12px}
+.f-person[open] summary .icon{transform:rotate(180deg)}
+.f-selections{display:grid;grid-template-columns:.78fr 1fr 1.25fr;gap:8px}
+.f-select{width:100%;min-width:0;padding:8px;min-height:45px;border:1px solid #dae6db;background:#f5f8f4;
+  font-size:14px;font-weight:500;color:var(--ink);border-radius:12px;text-overflow:ellipsis}
+.f-person .f-select{background:#fff;padding:6px}
+.f-quad .chips{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.f-quad .chips span{width:100%}
+.f-settings .control>small{line-height:1.6;font-weight:450}
+.f-preview,.f-daily{background:#eff6ef;color:var(--deep);border-radius:18px;padding:14px 16px}
+.f-preview>.f-bars{margin:10px 0}
+.f-preview .f-macro b{font-size:20px}
+.f-preview>small{display:block;color:#536e60}
+.f-settings .field+.f-foot{margin-top:-9px;margin-bottom:16px}
+.f-foot,.f-guide-note,.f-notice,.f-pref-summary{font-size:12px;color:var(--sub);line-height:1.7;font-weight:450}
+.f-notice,.f-pref-summary{color:var(--green);background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:13px}
+.f-rates{background:var(--paper);padding:9px 13px;border-radius:16px;margin:12px 0}
+.f-rates div{display:flex;align-items:center;justify-content:space-between;font-size:13px;padding:8px 0;gap:5px}
+.f-rates div+div{border-top:1px solid var(--rule)}
+.f-daily{padding:12px 16px 16px}
+.f-daily .f-kcal{font-size:13px;color:var(--sub);line-height:1.2}
+.f-kcal strong{font-size:31px;color:var(--deep)}
+.f-daily .f-bars{margin:12px 0}
+.f-daily>small{display:block}
+.f-daily p{font-size:12px;line-height:1.7;color:#466055;margin:9px 0 0}
+.f-plan-tags{font-size:12px;display:flex;flex-wrap:wrap;gap:5px;padding:0 0 11px 48px;border-bottom:1px solid var(--rule)}
+.f-plan-tags span{background:#f3f6f1;padding:4px 7px;border-radius:7px}
+.f-history-line>strong{font-size:14px;color:var(--green);white-space:nowrap}
+.f-history-line small{font-weight:450}
+.f-log .body,.f-pick .body{padding-bottom:0}
+.f-log .sheet-form,.f-pick .sheet-form{scroll-padding-bottom:95px}
+.f-top{margin:-10px 0 4px}
+.f-top .link{min-height:40px}
+.f-guide .f-top{margin:0 0 11px}
+.f-pills{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.f-pills button{font-weight:520;color:#446052;min-height:39px;border-radius:12px;background:#f4f6f1;
+  font-size:13px;padding:8px 12px;white-space:nowrap;border:1px solid transparent}
+.f-pills .on{font-weight:660;background:#e6f3e9;color:var(--deep);border:1px solid #84b29a}
+.f-scroll{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:2px 0 12px}
+.f-scroll::-webkit-scrollbar{display:none}
+.f-scroll .f-pills{width:max-content;flex-wrap:nowrap}
+.f-scroll .f-pills button{min-height:37px}
+.f-kind{margin:0 0 10px}
+.f-kind button{flex:1}
+.f-offer{background:#fcf4e6;border:1px solid #f5e7cd;border-radius:22px;padding:13px 16px 14px;
+  color:#493d29}
+.f-eyebrow{font-size:13px;color:#8e541d;font-weight:630}
+.f-roll{background:#fffdf8;color:#885024;border:1px solid #f0dfc3;font-size:13px;border-radius:22px;
+  padding:6px 11px;min-height:38px;gap:6px}
+.f-offer h2,.f-name h2{font-size:20px;letter-spacing:0;line-height:1.45;overflow-wrap:anywhere}
+.f-offer h2{margin-top:5px}
+.f-offer p{font-size:13px;line-height:1.7;margin:5px 0 9px;color:#725d40}
+.f-order{font-size:13px;line-height:1.7;padding:10px 12px;background:#ffffffb8;border-radius:13px;color:#674d2d}
+.f-order-tools{display:flex;gap:7px;margin-top:7px}
+.f-order-tools button{flex:1;min-height:36px;padding:4px 7px;gap:0;border:1px solid #eddcbc;
+ background:#fffcf6;color:#875320;border-radius:10px;font-size:13px;font-weight:570}
+.f-copy-key{background:#f4f7f3;padding:13px 14px;border-radius:15px;margin:3px 0 13px}
+.f-copy-key b{display:block;font-size:17px;margin-top:4px}
+.f-order-text,.f-copy-key b{-webkit-user-select:text;user-select:text}
+.f-order-text{line-height:1.7;color:#674d2d;background:#fcf4e6;padding:13px 15px;margin:18px 0 10px;border-radius:14px}
+.f-order-sheet button:disabled{opacity:.55}
+.f-offer-bottom{margin-top:14px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+.f-offer-bottom b,.f-offer-bottom small{display:block}
+.f-offer-bottom small{font-size:11px;color:#7c6140}
+.f-offer-bottom .primary{padding:9px 13px;min-height:45px;flex:none;font-size:14px}
+.f-recipe-macros{color:#755735;font-size:12px;margin-top:10px;border-top:1px solid #ecddc6;padding-top:9px}
+.f-guide-note{margin:11px 0}
+.f-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:13px 0}
+.f-nav-action{background:#f1f6f0;color:var(--green);border-radius:13px;font-size:14px;min-height:45px;font-weight:610}
+.f-last{padding:0 0 10px;min-height:54px}
+.f-last .row-text b{font-size:14px}
+.f-unset{width:100%;font-weight:550;background:#f6f7f2;min-height:45px;border-radius:14px;color:var(--green);font-size:13px;margin:2px 0 8px}
+.f-name{margin:3px 0 9px}
+.f-name .mini-btn{flex:none;gap:4px}
+.f-name .f-loved{background:#fbeee9;color:#9c4832}
+.f-loved .icon{fill:#be6148;stroke:#be6148}
+.f-log .f-order{background:#fcf4e6;margin:8px 0 13px}
+.f-adjust>div{display:flex;align-items:center;gap:8px;margin:8px 0}
+.f-adjust b>small{display:block;font-size:11px;font-weight:420;line-height:1.5}
+.f-line .row-text small,.f-saved-line .row-text small,.f-menu-row .row-text small,.f-history-line .row-text small,.f-menu-row .row-text b{white-space:normal;overflow-wrap:anywhere}
+.f-adjust b{width:62px;font-size:13px;flex:none}
+.f-adjust .f-pills{flex:1;gap:5px;flex-wrap:nowrap}
+.f-adjust .f-pills button{flex:1;font-size:13px;padding:8px 3px;min-height:40px}
+.f-edited{margin:-5px 0}
+.f-estimate{border-radius:15px;background:#f4f7f3;padding:11px 13px;margin:13px 0 16px}
+.f-estimate .f-bars{margin:0 0 6px}
+.f-estimate-label{margin-bottom:5px;font-size:13px;color:var(--green)}
+.f-estimate .f-bars{gap:8px}
+.f-estimate .f-macro b{font-size:15px}
+.f-estimate .f-macro em{font-size:11px}
+.f-bites{background:#fbf6ed;padding:9px 12px;margin:-5px 0 13px;border-radius:15px}
+.f-bites>small{color:#725535}
+.f-bites button{display:flex;width:100%;min-height:39px;justify-content:flex-start;color:var(--green);gap:5px;font-size:13px}
+.f-bites button b{margin-left:auto;font-size:12px}
+.f-components{margin-top:12px}
+.f-line{display:flex;align-items:center;justify-content:space-between;gap:5px;border-bottom:1px solid var(--rule)}
+.f-line-name{flex:1;min-width:0;min-height:69px;padding:10px 0;color:var(--ink);text-align:left;justify-content:flex-start}
+.f-line-name .row-text b{font-size:14px}
+.f-line-name em{margin-left:8px}
+.f-line-name small{font-size:11.5px;line-height:1.45}
+.f-counter{display:flex;align-items:center;gap:1px}
+.f-counter button:not(.f-qty),.f-add{width:35px;height:39px;min-width:35px;background:#eff5ef;color:var(--green);border-radius:12px}
+.f-qty{width:69px;display:flex;flex-direction:column;line-height:1.35;gap:1px;min-height:46px;font-size:13px}
+.f-qty small{font-size:11px}
+.f-log .f-foot{margin:9px 0}
+.f-guidance{padding:7px 13px 10px;margin:7px 0 11px;border:1px solid #e0ede2;border-radius:15px}
+.f-guidance b{font-size:14px}
+.f-guidance>p,.f-balance p{font-size:12px;line-height:1.6;color:var(--sub);margin:5px 0 0}
+.f-guide .f-guidance{margin-top:14px}
+.f-note{margin-top:13px;border-top:1px solid var(--rule)}
+.f-note summary,.f-balance summary{display:flex;align-items:center;justify-content:space-between;color:#426553;font-weight:550;font-size:13px}
+.f-note summary:after,.f-balance summary:after{content:'＋';font-size:16px}
+.f-note[open] summary:after,.f-balance[open] summary:after{content:'－'}
+.f-minor{min-height:34px;margin:0 0 10px;flex-wrap:wrap}
+.f-minor .task-actions{margin:0}
+.f-save{position:sticky;bottom:0;z-index:2;background:#fff;margin:12px calc(-1 * var(--page)) 0;display:flex;
+  justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--rule);
+  padding:10px var(--page) calc(11px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 17px #12381706}
+.f-save>b,.f-save>div>b,.f-save small{display:block}
+.f-save>div>b{font-size:15px}
+.f-save>button{min-width:40%;flex:none}
+.f-save .text-button{min-height:29px;font-size:13px}
+.f-menu-groups{margin-bottom:8px}
+.f-menu-groups button{padding:8px 11px;min-height:40px}
+.f-menu-energy{font-size:16px;font-weight:620;color:var(--green);min-width:38px}
+.f-menu-energy small{display:block;font-size:11px;font-weight:460}
+.f-saved-line+.f-saved-line{border-top:1px solid var(--rule)}
+.f-saved-line .row{min-width:0;flex:1}
+.f-search{padding:4px 12px;gap:8px;background:#f4f6f1;border-radius:15px;min-height:44px;margin:0 0 10px;color:var(--green)}
+.f-search input{width:100%;min-width:0;border:0;font-size:14px;color:var(--ink);background:transparent}
+.f-part-main .f-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}
+.f-portion-tip{padding:13px 15px;border-radius:16px;background:#fcf4e6;color:#674d2d}
+.f-portion-tip p{font-size:13px;margin-top:5px}
+.f-part-result .f-bars{margin-bottom:0}
+.f-part-result .flex{flex-wrap:wrap}
+@media(max-width:360px){
+ .f-bars{gap:6px}
+ .f-macro{font-size:14px}.f-macro em,.f-macro small{font-size:11px}
+ .f-line-name small{font-size:11px}.f-line-name em{display:block;margin-left:0}
+ .f-counter button:not(.f-qty){width:32px;min-width:32px}.f-qty{width:59px;font-size:12px}
+ .f-adjust b{width:53px;font-size:12px}.f-adjust .f-pills button{font-size:12px}
+ .f-offer{padding:12px}.f-nav-action{font-size:12px;gap:3px}
+ .f-recipe-macros,.f-foot{font-size:11.5px}
+ .f-select{font-size:13px;padding-inline:5px}.f-selections{gap:5px}
+ .f-offer-bottom .primary,.f-save>button{padding-inline:10px}
+ .f-plan-tags{padding-left:0}.f-daily{padding:12px}
+ .f-menu-row{gap:7px}
+}

@@ -45,25 +45,6 @@
     interval: ['项目间休息', '秒', 0, 3600],
     walkMinutes: ['快走时长', '分钟', 1, 1440], walkHR: ['快走参考心率', '次/分', 25, 260]
   };
-  const meals = {
-    breakfast: [
-      ['燕麦鸡蛋', '燕麦配鸡蛋，按食量加牛奶或无糖豆浆。'],
-      ['全麦三明治', '全麦面包夹鸡蛋和番茄，配一杯奶。'],
-      ['中式早餐', '小包子配豆浆和一份清爽小菜。']
-    ],
-    snack: [
-      ['水果酸奶', '一份新鲜水果加一小杯原味酸奶，按饥饿感调整。'],
-      ['水果坚果', '苹果、梨或橘子搭配少量原味坚果。'],
-      ['豆乳', '无糖豆浆配水果，不饿也可跳过加餐。']
-    ],
-    main: [
-      ['川湘菜', '青椒肉丝或芹菜牛肉，配时蔬和米饭。备注少油少盐，少拌汤汁。'],
-      ['粉面米线', '加一份青菜，再配鸡蛋、豆腐或瘦肉。汤和辣油按口味少放。'],
-      ['轻食', '鸡肉、鱼虾或豆腐配杂粮饭和蔬菜，酱汁单放。'],
-      ['盖饭', '优先选有蔬菜的鸡腿饭或鱼肉饭，肉少可加蛋或豆腐。'],
-      ['快手家常', '番茄炒蛋、焯青菜和米饭，或者现成主食配豆腐和蔬菜。']
-    ]
-  };
   const pad = n => String(n).padStart(2, '0');
   const iso = d => [d.getFullYear(), pad(d.getMonth()+1), pad(d.getDate())].join('-');
   const today = () => iso(new Date());
@@ -309,7 +290,7 @@
     }
     return {done,total,mealsDone,minutes,gym,days};
   }
-  const api = {weekdays,types,metrics,tapeKeys,reportDetails,segments,testFields,meals,pad,iso,today,parse,validDate,validTime,validPace,
+  const api = {weekdays,types,metrics,tapeKeys,reportDetails,segments,testFields,pad,iso,today,parse,validDate,validTime,validPace,
     shift,distance,weekday,monday,span,shortDay,weekName,stamp,uid,clone,has,bound,isObject,validRepo,
     create,dayData,entries,ensureDay,writeEntry,recordDays,lastTest,baseline,trainingWeek,phase,active,matches,
     revise,needsRecovery,walkTarget,routinesFor,tasks,entryFor,count,nextTask,reminders,

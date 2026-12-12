@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const N = typeof module === 'undefined' ? root.DayNutrition : require('./nutrition.js');
   const B = typeof module === 'undefined' ? root.DayBowel : require('./bowel.js');
   const C = typeof module === 'undefined' ? root.DayCore : require('./core.js');
   const W = typeof module === 'undefined' ? root.DayProgram : require('./program.js');
@@ -50,12 +51,13 @@
     opt(m,'note',v=>str(v));
   }
   function validateEntry(e) {
-    fields(e,['kind','title','hint','time','slot','status','note','choice','foods','minutes','hr','pace','feel',
+    fields(e,['kind','title','hint','time','slot','status','note','choice','foods','plate','minutes','hr','pace','feel',
       'workout','updated','timerEnd','timerLeft','guide','activity','singleLog','adHoc']);
     ok(C.has(C.types,e.kind) && str(e.title,36) && e.title.trim() && str(e.hint,256) && C.validTime(e.time));
     ok(['open','done','skip'].includes(e.status));
     opt(e,'slot',v=>['','main','breakfast','snack'].includes(v));
     opt(e,'note',v=>str(v)); opt(e,'choice',v=>str(v,50));
+    if(e.plate!==undefined){ok(e.kind==='meal');N.validatePlate(e.plate);}
     opt(e,'foods',v=>Array.isArray(v)&&v.length<=5&&v.every(s=>str(s,12)));
     opt(e,'updated',C.validTime);
     opt(e,'feel',v=>['easy','fine','hard','pain',''].includes(v));
@@ -165,7 +167,8 @@
     fields(db,['format','version','settings','routines','days','reference']);
     ok(['dayweave','dayweave-plan'].includes(db.format) && db.version===1,'版本不支持，请选择日循的计划或备份文件');
     const s = db.settings;
-    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength','program']);
+    fields(s,['start','goal','bar','dumbbell','extraGym','notifications','repo','coach','strength','program','nutrition']);
+    if(s.nutrition!==undefined)N.validateSettings(s.nutrition);
     if(s.program!==undefined)validateProgram(s.program);
     const known=k=>W.choices.includes(k)||!!W.lookup(db,k);
     if(s.strength!==undefined)validateStrength(s.strength);
@@ -244,6 +247,7 @@
         next.days[day]=merged;
       }
       if(current.reference) next.reference=C.clone(current.reference);
+      if(current.settings.nutrition)next.settings.nutrition=C.clone(current.settings.nutrition);
       if(current.settings.coach) next.settings.coach=C.clone(current.settings.coach);
       if(current.settings.program){
         const merged={...W.prefs(next),...C.clone(current.settings.program)};

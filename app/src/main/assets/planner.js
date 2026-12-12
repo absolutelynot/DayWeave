@@ -96,12 +96,6 @@ function profileSheet() {
       },{close:'all',message:'已更新目标与器械',undo:true});
     });
 }
-function foodGuide() {
-  const mealBlock=(group,title)=>`<h3>${title}</h3>${C.meals[group].map(([n,t])=>`<div class="reading"><b>${esc(n)}</b><p>${esc(t)}</p></div>`).join('')}`;
-  openSheet('点餐与加餐',`${hint('挑一份主食、一份蔬菜，再配鱼禽肉蛋或豆制品。外卖肉少时可加蛋或豆腐。','bowl','apricot')}
-    ${mealBlock('main','午餐与晚餐')+mealBlock('breakfast','早餐')+mealBlock('snack','下午加餐')}
-    <p class="caption">按食欲、过敏情况和个人饮食限制调整。食材可替换，记录不要求估算热量。</p>`);
-}
 function trainingGuide() {
   const t=C.baseline(db,dateNow), w=C.walkTarget(db,dateNow);
   const header=t.date?'参考 '+C.shortDay(t.date)+' 测试和之后的运动反馈':'可先记录一次体能测试，调整起步难度';
@@ -125,7 +119,7 @@ Object.assign(actions,{
       C.revise(d,id,from,null);
     },{close:'all',message:'已移除日程',undo:true});
   },'移除',true);},
-  profile:profileSheet,food:foodGuide,guide:trainingGuide,
+  profile:profileSheet,guide:trainingGuide,
   quickSport(){openSheet('记录运动',(day===dateNow?row('play','临时练','套用模板或自选动作，带入上次的训练数据','quickChoice'):'')+
     row('note','补记单个动作','实际完成的组数、次数或负重','logPicker',day,'lilac')+
     row('walk','快走','时长、配速和心率','quickLog','walk')+

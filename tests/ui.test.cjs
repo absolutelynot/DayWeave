@@ -90,3 +90,56 @@ test('diary renderer labels categories, keeps missing dates unknown and places u
   assert.match(render('bowelHistoryRows(diaryFixture)'),/需留意/);
   assert.match(render('bowelSummary(diaryFixture,B.period(db,C.shift(dateNow,-7),7))'),/不计入舒适度/);
 });
+
+test('the home meal matches its detail, portion changes use buttons and previews do not count as eating',()=>{
+  const app=launch(),handlers=app('Object.keys(actions)');
+  const render=code=>{
+    const html=app(code);
+    assert.doesNotMatch(html,/NaN|undefined|null|<textarea|<input/);
+    for(const [,act] of html.matchAll(/data-a="([a-zA-Z]+)"/g))assert.ok(handlers.includes(act),act);
+    return html;
+  };
+  app('const lunch=C.tasks(db,dateNow).find(t=>t.id==="lunch"),draft=foodScene(lunch)');
+  app('N.ensure(db).profile={sex:"m",age:36,height:175,activity:"light",goal:"shape",fixed:68}');
+  const title=app('draft.offer=homeOffer(lunch,dateNow);draft.offer.recipe.name');
+  assert.ok(app('mealIdea(lunch,dateNow)').includes(title));
+  assert.ok(render('foodOffer(draft)').includes(title));
+  assert.ok(render('homeView()').includes(title));
+  app('draft.seen.push(draft.offer.recipe.id);foodRoll(draft)');
+  assert.notEqual(title,app('draft.offer.recipe.name'));
+  assert.match(render('foodNav(draft)'),/挑套餐.*选食材.*常吃/s);
+  app('foodLoad(draft,N.plateOf(K.lookup.pepperPork),"套餐");draft.size=.75;draft.sauce=.5;draft.oil=.5;draft.changes.rice=125');
+  assert.equal(app('foodDraft(draft).parts.find(p=>p.code==="rice").grams'),125);
+  assert.equal(app('foodDraft(draft).parts.find(p=>p.code==="oil").grams'),5.7);
+  const html=render('foodOptionsBlock(draft,foodDraft(draft))');
+  assert.match(html,/烹调油/);assert.match(html,/酱汁/);assert.match(html,/这份 \/ 本餐参考/);
+  app('draft.changes.pork=0');assert.equal(app('foodDraft(draft).dish'),'');
+  app('foodOriginal(draft)');assert.equal(app('foodDraft(draft).dish'),'pepperPork');
+  app('foodLoad(draft,{version:1,dish:"",parts:[{code:"rice",grams:100}]},"已选份量")');
+  const quick=render('foodOptionsBlock(draft,foodDraft(draft))');
+  assert.match(quick,/原量/);assert.match(quick,/半拳/);assert.match(quick,/foodBoost/);
+  assert.equal(app('N.dayTotals(db,dateNow).logs.length'),0);
+  app('N.ensure(db).prefs={like:[],avoid:[],heat:"none",rice:100};draft.filter="chuan";foodRoll(draft)');
+  assert.match(render('foodOffer(draft)'),/没有匹配/);
+  assert.match(render('foodStrip(dateNow)'),/蛋白质/);
+});
+
+test('copyable merchant phrases are short and never include diary notes or arbitrary input',()=>{
+  const app=launch();
+  assert.equal(app('Object.keys(foodSearchTerms).length'),30);
+  for(const id of app('K.recipes.filter(r=>r.slot==="main").map(r=>r.id)')){
+    const value=app('foodSearchTerms["'+id+'"]');
+    assert.ok(value&&value.length>=3&&value.length<16,id);
+    const markup=app('foodOrderNote(K.lookup["'+id+'"],"<img>")');
+    assert.match(markup,/foodCopySearch/);
+    assert.match(markup,/foodOrder/);
+    assert.doesNotMatch(markup,/<img>/);
+  }
+  assert.doesNotMatch(app('foodOrderNote(K.lookup.morningSoy,"")'),/foodCopySearch/);
+  assert.equal(app('orderText("不备注",[])'),'');
+  assert.equal(app('orderText("微辣",["少油","不要葱","少油"])'),'麻烦微辣、少油、不要葱，谢谢！');
+  assert.equal(app('orderText("私人备注",["少盐","未授权文本"])'),'麻烦少盐，谢谢！');
+  assert.ok(app('orderText("不辣",foodRequests).length')<=100);
+  assert.equal(app('fnum(25.9/2,1)'),'13');
+  assert.equal(app('fnum(.45,1)'),'0.5');
+});

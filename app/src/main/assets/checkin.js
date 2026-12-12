@@ -5,7 +5,7 @@ const defaultFinish={close:'all',message:'打卡成功',undo:true};
 function toggleTask(t) {
   if(!t||!canLog()) return;
   if(t.status!=='open') {
-    const reset=t.archived || (!t.entry.note && !t.entry.workout && !t.entry.minutes && !t.entry.choice &&
+    const reset=t.archived || (!t.entry.plate && !t.entry.note && !t.entry.workout && !t.entry.minutes && !t.entry.choice &&
       !(t.entry.foods||[]).length)?null:{status:'open',timerEnd:undefined,timerLeft:undefined};
     record(t,reset,{message:t.status==='skip'?'已恢复安排':t.archived?'已移除记录':'已撤销打卡',undo:true});
   } else if(['life','meal','rest'].includes(t.type)) {
@@ -39,25 +39,6 @@ function openTask(t) {
   const feedback=t.type==='rest'?hint('昨天有力量练习或不适反馈。今天留给恢复，感觉良好时可以轻松活动；如果仍有不适，就休息。','wind'):'';
   openSheet(t.title,taskHead(t)+feedback+area('note','记录感受（选填）',t.entry.note,'今天怎么样？')+taskFoot(t),
     f=>record(t,{status:'done',note:textValue(f,'note')},defaultFinish));
-}
-function mealSheet(t) {
-  const e=t.entry, options=C.meals[t.slot||'main'];
-  const match=options.find(([s])=>s===e.choice);
-  const form=openSheet(t.title,taskHead(t)+`
-    <div class="control"><span>点餐灵感 · 点选查看搭配</span>
-      ${chips('choice',options.map(([s])=>[s,s]).concat([['','其他']]),e.choice||'')}
-      <p class="suggestion" id="food-note">${esc((match||options[0])[1])}</p></div>
-    <div class="control"><span>吃了哪些（可多选）</span>
-      ${chips('foods',['主食','蔬菜','肉蛋豆','奶类','水果'].map(x=>[x,x]),e.foods||[],true)}</div>
-    ${area('note','实际吃了什么（选填）',e.note,'例如，青椒肉丝、米饭和一份青菜')}
-    ${taskFoot(t)}`,f=>{
-      const choice=textValue(f,'choice');
-      record(t,{status:'done',foods:many(f,'foods'),choice,note:textValue(f,'note')},defaultFinish);
-    });
-  form.addEventListener('change',()=>{
-    const selected=options.find(([s])=>s===textValue(form,'choice'));
-    $('#food-note',form).textContent=selected?selected[1]:'按实际吃的记录即可。';
-  });
 }
 function walkSheet(t) {
   const e=t.entry, walking=t.type==='walk';
