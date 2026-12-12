@@ -14,7 +14,7 @@ const tapeNotes={
 function tapeBlock(keys,m) {
   return keys.map(k=>`<div class="tape-field">
     <div><b>${C.metrics[k][0]}</b><p>${tapeNotes[k]}</p></div>
-    <label><input aria-label="${C.metrics[k][0]}" type="number" step=".01" inputmode="decimal" min="${C.metrics[k][2]}" max="${C.metrics[k][3]}" name="${k}" value="${m[k]||''}" placeholder="—"><small>cm</small></label></div>`).join('');
+    ${quantityField(k,C.metrics[k],m[k],'.01','tape')}</div>`).join('');
 }
 function measureHelp(){
   openSheet('围度测量方法',hint('固定时段和位置。软尺贴合皮肤但不要勒紧，不吸肚子。建议每四周复测一次。','ruler')+
@@ -70,6 +70,7 @@ function measureSheet(date,t=null) {
       S.validateMeasure(result);
       commit(d=>saveMeasure(d,date,result,t),{close:'all',reward:true,message:'已保存 '+C.shortDay(date)+' 的测量',undo:true});
     });
+  currentSheet().quantityContext={date,kind:'measure'};
   form.elements.weight.step='0.01';
   const quick=$('.bottom-actions',form);
   if(quick)quick.classList.add('sticky-actions');

@@ -78,7 +78,7 @@ function weightChips(ex){
   if(!Moves.get(ex.id).db||!w.length)return '';
   return `<div class="weight-picks">${w.map(n=>button(n+' kg','fillLoad',n,'mini-btn')).join('')}</div>`;
 }
-const loadSpec=id=>[Moves.get(id).db?'单只含杆':'额外负重','kg',0,300];
+const loadSpec=id=>[Moves.get(id).db?'单只含杆':'额外负重','kg',0,300,id];
 function singleLog(id,date){
   const d=C.validDate(date)&&date<=dateNow?date:currentSheet()?.pickState?.d||dateNow;
   const m=Moves.get(id), settings=coach.settings(db);

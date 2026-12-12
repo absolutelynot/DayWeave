@@ -48,7 +48,7 @@ function walkSheet(t) {
     (walking?poseArt('walk'):'')+
     `<div class="two">${numeric('minutes',walkNumbers.minutes,e.minutes,'1')}${numeric('hr',walkNumbers.hr,e.hr,'1')}</div>
      ${button('填入计划时长 '+minutes+' 分钟','fillMinutes',minutes,'inline')}
-     ${walking?input('pace','平均配速 · 分钟和秒 / 公里（选填）',e.pace,'text','maxlength="5" placeholder="例如 11:20"'):''}
+     ${walking?paceField('平均配速（选填）',e.pace):''}
      <div class="control"><span>这次感觉如何？</span>${chips('feel',feelings,e.feel||'')}</div>
      <div id="walk-response"></div>
      ${area('note','活动与感受（选填）',e.note,'做了什么，呼吸和身体感觉如何？')}
@@ -59,6 +59,7 @@ function walkSheet(t) {
       const active=currentSheet().cardio && currentSheet().cardio.timer;
       if(record(t,{status:'done',activity:undefined,hr:undefined,pace:pace||undefined,...numbers,feel:textValue(f,'feel'),note:textValue(f,'note')},defaultFinish) && active)cancelCues();
     });
+  currentSheet().quantityContext={date:day,kind:t.type};
   if($('#cardio-clock',form)) {
     currentSheet().cardio={task:t,minutes,timer:e.activity};
     drawCardio();
@@ -105,7 +106,7 @@ function openTest(date=day) {
     ${toggle('backTired','支撑时腰累或动作不稳',t.backTired)}
     ${area('plankNote','平板支撑感受',t.plankNote)}
     <h3>快走</h3>${fields('walkMinutes','walkHR')}
-    <div class="two">${input('walkStart','开始时间',t.walkStart,'time')+input('pace','平均配速 / 公里',t.pace,'text','maxlength="5" placeholder="分:秒"')}</div>
+    <div class="two">${input('walkStart','开始时间',t.walkStart,'time')+paceField('平均配速',t.pace)}</div>
     ${area('walkNote','步行感受',t.walkNote)}
     <h3>测试条件</h3>${fields('interval')}
     ${area('notes','其他说明',t.notes)}
@@ -118,6 +119,7 @@ function openTest(date=day) {
       S.validateTest(value);
       commit(d=>{C.ensureDay(d,date).test=value;},{close:'all',reward:true,message:'测试已保存，建议已更新',undo:true});
     });
+  currentSheet().quantityContext={date,kind:'test'};
 }
 function listTests(){
   const dates=C.recordDays(db,dateNow).filter(d=>db.days[d].test);

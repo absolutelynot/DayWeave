@@ -143,3 +143,120 @@ test('copyable merchant phrases are short and never include diary notes or arbit
   assert.equal(app('fnum(25.9/2,1)'),'13');
   assert.equal(app('fnum(.45,1)'),'0.5');
 });
+
+test('number pickers preserve manual input, decimal precision, signs, limits and minute formatting',()=>{
+  const app=launch();
+  const markup=app('numeric("sets",["组数","组",1,12],3,"1")');
+  assert.match(markup,/type="number"/);assert.match(markup,/data-a="pickQuantity"/);
+  assert.match(markup,/min="1" max="12" step="1"/);
+  const tape=app('tapeBlock(C.tapeKeys,{waist:75.15})');
+  assert.equal((tape.match(/data-a="pickQuantity"/g)||[]).length,10);
+  assert.match(tape,/value="75.15"/);
+  assert.match(app('paceField("配速","8:03")'),/type="text".*value="8:03"/);
+  assert.equal(app('quantityValue("0:00",true)'),null);
+  assert.equal(app('quantityValue("15:60",true)'),null);
+  for(const val of [1,60,605,1212,3599]){
+    assert.equal(app('quantityValue(quantityString('+val+',true),true)'),val);
+  }
+  assert.equal(app('quantityValue("9：03",true)'),543);
+  assert.equal(app('quantityValue("",false)'),null);
+  assert.equal(app('quantityValue("0",false)'),0);
+  assert.equal(app('quantityValue("-1.25",false)'),-1.25);
+  app('const decimals={min:-300,max:300,unit:"kg",negative:true,value:-1.25}');
+  const controls=app('quantityControls(decimals)');
+  assert.match(controls,/value="-1" selected/);assert.match(controls,/value="25" selected/);
+  assert.equal(app('quantityDelta(decimals,0.1,0.05)'),.15);
+  assert.equal(app('quantityDelta(decimals,-300,-0.1)'),null);
+  assert.equal(app('quantityDelta(decimals,null,0.1)'),null);
+  assert.equal(app('quantityDelta(decimals,300,0.1)'),null);
+  assert.equal(app('quantityValid({min:0,max:10,whole:true},2.5)'),false);
+  assert.equal(app('quantityValid({min:0,max:10,whole:true},0)'),true);
+  assert.equal(app('quantityValid(decimals,NaN)'),false);
+});
+test('picker ranges include all supported measurement and exercise bounds with short option lists',()=>{
+  const app=launch();
+  for(const [name,[title,unit,min,max]] of Object.entries(app('({...C.metrics,...C.reportDetails,...C.testFields})'))){
+    for(const value of [min,max]){
+      const model={title,unit,min,max,negative:value<0,time:unit==='秒',value,whole:['次','次/分','分钟','秒'].includes(unit)};
+      const html=app('quantityControls('+JSON.stringify(model)+')');
+      assert.doesNotMatch(html,/undefined|NaN|null/,name);
+      const selected=Array.from(html.matchAll(/value="(-?\d+)" selected/g),m=>Number(m[1]));
+      const n=model.time?Math.floor(value/60):Math.floor(Math.abs(value));
+      assert.ok(selected.includes(n),name+' '+value);
+      if(model.time)assert.equal(selected[1],value%60);
+      if(!model.whole)assert.equal(selected.at(-1),Math.round((Math.abs(value)-n)*100));
+      assert.ok((html.match(/<option/g)||[]).length<=320,name);
+    }
+  }
+});
+test('past values are explicit references that never pull from the same day, a future date or a skipped walk',()=>{
+  const app=launch();
+  app('db.days={"2024-06-01":{measure:{weight:62.25,waist:75.5},test:{pull:0,walkMinutes:8,pace:"9:01"}},"2024-06-02":{measure:{weight:63},entries:{w:{kind:"walk",status:"skip",time:"10:00",minutes:22}}},"2024-06-03":{measure:{weight:64,waist:74}}}');
+  const find=(kind,key)=>app('previousQuantity(db,{kind:"'+kind+'",date:"2024-06-03"},"'+key+'")');
+  assert.equal(find('measure','weight').value,63);
+  assert.equal(find('measure','waist').value,75.5);
+  assert.equal(find('test','pull').value,0);
+  assert.equal(find('walk','minutes').value,8);
+  assert.equal(find('walk','pace').value,'9:01');
+  assert.equal(find('aerobic','minutes'),null);
+  assert.equal(find('measure','belly'),null);
+  app('db.days["2024-06-02"].entries.w.status="done"');
+  assert.equal(find('walk','minutes').value,22);
+  assert.equal(app('previousQuantity(db,null,"weight")'),null);
+  assert.equal(app('previousQuantity(db,{kind:"measure",date:"2024-06-01"},"weight")'),null);
+});
+
+test('presets follow live units, bounds and the usable equipment for each movement',()=>{
+  const app=launch();
+  const choices=props=>Array.from(app('quantityChoices('+JSON.stringify({
+    min:1,max:3600,title:'完成量',unit:'次',...props
+  })+')'));
+  assert.ok(choices({unit:'次/侧'}).includes(12));
+  assert.ok(!choices({unit:'次/侧'}).includes(0));
+  assert.ok(choices({unit:'次',min:0}).includes(0));
+  assert.deepEqual(choices({unit:'组',max:3}),[1,2,3]);
+  assert.ok(choices({unit:'秒/侧'}).includes(45));
+  assert.deepEqual(choices({unit:'秒',name:'prep',min:0,max:15}),[0,3,5,10,15]);
+  assert.deepEqual(choices({unit:'秒',title:'组间休息',min:0,max:65}),[0,15,30,45,60]);
+  assert.deepEqual(choices({unit:'次/分'}),[]);
+  assert.deepEqual(choices({name:'weight',unit:'kg'}),[]);
+  const bells={unit:'kg',move:'floor',min:0,max:300};
+  assert.deepEqual(choices(bells),[]);
+  app('db.settings.strength={weights:[1.25,2.5,3.75,5,6.25,7.5],total:10}');
+  assert.deepEqual(choices(bells),[1.25,2.5,3.75,5]);
+  assert.deepEqual(choices({...bells,move:'row'}),[1.25,2.5,3.75,5,6.25,7.5]);
+  assert.deepEqual(choices({...bells,move:'push'}),[]);
+  assert.deepEqual(Array.from(app('parseWeights("3.75，2.5，2.5，1.25")')),[1.25,2.5,3.75]);
+  assert.throws(()=>app('parseWeights("0.005")'));
+});
+test('one-tap template names reflect muscle groups and avoid existing titles, including copies',()=>{
+  const app=launch();
+  app('const draft={id:"example",ids:["push","floor"]}');
+  const names=Array.from(app('proposedNames(draft)'));
+  assert.equal(names[0],'胸-模板'+1);
+  assert.equal(new Set(names).size,names.length);
+  app('db.settings.program={templates:proposedNames(draft).map((name,i)=>({name,id:"p_"+i}))}');
+  const fresh=Array.from(app('proposedNames(draft)'));
+  assert.ok(fresh.every(n=>!names.includes(n)));
+  assert.equal(app('proposedNames({...draft,id:"p_0"})[0]'),names[0]);
+  for(const id of app('Moves.ids')){
+    const list=app('proposedNames({id:"new",ids:["'+id+'"]})');
+    assert.ok(list.every(s=>s.length>=1&&s.length<=28&&!s.includes('undefined')));
+  }
+  assert.match(app('proposedNames({id:"n",ids:["row","squat","push"]})[0]'),/综合/);
+});
+test('selecting a quantity only updates its active parent, leaving the record and other fields alone',()=>{
+  const app=launch();
+  app('const events=[], form={}, field={form,isConnected:true,value:"3",dispatchEvent:e=>events.push(e.type)};globalThis.Event=class {constructor(type){this.type=type}};sheets.push({form,el:{hidden:true}},{el:{remove(){}}});const model={field,whole:true,min:1,max:12}');
+  assert.throws(()=>app('useQuantity(model,13)'));
+  assert.equal(app('field.value'),'3');
+  app('useQuantity(model,4)');
+  assert.equal(app('field.value'),'4');
+  assert.equal(app('sheets.length'),1);
+  assert.deepEqual(Array.from(app('events')),['input','change']);
+  assert.equal(app('C.recordDays(db).length'),0);
+  assert.throws(()=>app('useQuantity(model,5)'));
+  app('sheets.push({el:{remove(){}}});useQuantity(model,null)');
+  assert.equal(app('field.value'),'');
+  assert.equal(app('C.recordDays(db).length'),0);
+});

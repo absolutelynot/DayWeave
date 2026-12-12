@@ -1,0 +1,63 @@
+/* Preserve manual editing and keep the picker reachable without the keyboard. */
+.q-rail{display:flex;align-items:center;background:#f6f8f4;border:1px solid #e0e8df;border-radius:13px;
+ min-height:46px;min-width:0;padding:2px;gap:1px}
+.field .q-rail input,.tape-field .q-rail input{flex:1 1 auto;min-width:0;padding:7px 5px 7px 9px;font-size:16px;
+ border:0;min-height:39px;background:none;text-align:left;border-radius:10px;color:var(--deep);font-variant-numeric:tabular-nums}
+.q-rail:focus-within{border-color:var(--green)}
+.q-rail input:invalid{box-shadow:inset 0 0 0 1px #bd553d}
+.q-rail .q-open{flex:none;min-width:43px;min-height:40px;border-radius:10px;background:#e4f0e6;color:var(--green);
+ padding:4px 7px;font-size:13px;font-weight:630;gap:2px}
+.q-open .icon{width:14px;height:14px}
+.tape-field>.q-tape{flex:0 0 136px;margin:0}
+.q-tape .q-title{display:none}
+.q-tape .q-cm{flex:none;white-space:nowrap;font-size:12px;color:var(--sub);margin-right:5px;font-weight:430}
+.q-tape .q-rail input{padding-left:5px;padding-right:0}
+.three .q-open{width:33px;min-width:33px;padding:4px}
+.three .q-open .icon{display:none}
+.q-last{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;
+ background:#f4f7f2;border-radius:14px;padding:11px 14px}
+.q-last small,.q-last b{display:block}
+.q-last b{font-size:14px;line-height:1.55;margin-top:2px}
+.q-last .mini-btn{flex:none;min-height:40px;background:white}
+.q-display{border:1px solid #dcebdd;background:#eff6ef;margin:4px 0 14px;padding:13px;
+ border-radius:20px;color:var(--green)}
+.q-value{font-size:15px;text-align:center;font-weight:520;line-height:1.4}
+.q-value strong{font-size:34px;font-weight:680;letter-spacing:-.02em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.q-changes,.q-presets,.q-selects{display:grid;gap:7px}
+.q-changes,.q-presets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.q-changes{margin-top:10px}
+.q-changes button,.q-presets button{min-height:44px;border-radius:12px;color:var(--green);font-size:15px;
+ background:#fff;font-weight:600;padding:6px 2px;line-height:1.3;font-variant-numeric:tabular-nums}
+.q-changes button{font-size:14px}
+.q-changes button:disabled,.q-dialog button:disabled{opacity:.48}
+.q-selects{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:end}
+.q-ready-weights{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 6px;font-size:13px;color:var(--sub)}
+.q-ready-weights button{min-height:40px;border-radius:12px;background:#e7f3e9;color:var(--green);gap:9px;padding:6px 11px;font-size:14px}
+.q-gear-title{margin-top:16px}
+.q-gear-title b{font-size:15px}
+.q-gear-title button{flex:none;min-height:40px}
+.q-selects label{min-width:0;font-size:13px;font-weight:560}
+.q-selects select{width:100%;min-width:0;display:block;margin-top:5px;min-height:46px;font:inherit;font-size:15px;
+ border:1px solid #dce7dd;border-radius:12px;background:#f6f8f4;color:var(--deep);padding:9px 6px}
+.q-info{font-size:13px;font-weight:430;color:var(--sub);margin:7px 0 13px}
+.q-info.q-invalid{color:#a13927}
+.q-common{margin:20px 0 12px}
+.q-common .flex{margin-bottom:8px;font-size:14px}
+.q-presets button{background:#f3f6f1;color:var(--deep);overflow-wrap:anywhere}
+.q-presets .chosen{background:#e4f0e6;color:var(--green);box-shadow:inset 0 0 0 1px #8cb69c}
+.q-dialog .bottom-actions{position:sticky;bottom:0;background:var(--white,#fff);padding:10px 0 4px}
+.q-dialog .primary{font-size:15px}
+.quick-names{display:flex;flex-wrap:wrap;gap:7px;margin:-5px 0 18px}
+.quick-names button{min-height:38px;border-radius:12px;padding:6px 10px;font-size:13px;background:#f0f6ef;color:var(--green)}
+.quick-names button.on{font-weight:610;background:#e2f2e6;box-shadow:inset 0 0 0 1px #90b89f}
+@media(max-width:370px){
+ .q-rail .q-open{min-width:36px;padding:4px 5px}
+ .q-rail .q-open .icon{display:none}
+ .q-field .q-rail input{padding-inline:5px;font-size:15px}
+ .tape-field>.q-tape{flex-basis:122px}
+ .tape-field{gap:10px}
+ .three .q-rail .q-open{width:31px;min-width:31px}
+ .q-changes,.q-presets,.q-selects{gap:5px}
+ .q-changes button,.q-selects select{font-size:13px}
+ .q-dialog .primary{font-size:14px}
+}

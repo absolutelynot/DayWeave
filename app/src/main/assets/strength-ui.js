@@ -38,9 +38,12 @@ function equipmentSheet(){
     ${toggle('equipment','哑铃已到位',enabled,m.kit?m.kit+(m.eta&&!enabled?' · 预计 '+C.shortDay(m.eta)+' 到货':''):'开启后按力量日轮换 A、B 全身清单')}
     ${toggle('adaptive','自动调节训练量',P.auto(db),'按每个动作分别判断，可单独锁定目标')}
     ${hint('重量按一只哑铃计算，包含杆、卡扣和两侧配重片。整套标称重量不会作为动作负重。','dumbbell')}
-    <h3>已确认的单只重量</h3>
+    <div class="flex q-gear-title"><b>已确认的单只重量</b>${button(I('plus',15)+'添加档位','addWeight','','mini-btn')}</div>
+    <div class="q-ready-weights"></div>
+    <p class="caption">每次可添加一档，点重量旁的叉移除。保存设置后生效。双哑铃动作按两只合计不超过整套重量筛选。</p>
+    <details><summary>批量输入重量</summary>
     ${input('weights','可安全装出的档位 · kg',weights.join('，'),'text','maxlength="650" placeholder="例 2，2.5，3，4"')}
-    <p class="caption">用逗号或空格分隔。双哑铃动作按两只合计不超过整套重量筛选。没有确认档位也能跟练，记录实重后可调节次数，不自动加重。</p>
+    <p class="caption">用逗号或空格分隔。没有确认档位也能跟练，记录实重后可调节次数，不自动加重。</p></details>
     <details class="plate-calc"><summary>用杆和配重片计算档位</summary>
       <div class="two">${stats.map(([id,spec])=>numeric(id,spec,m[id])).join('')}</div>
       <p class="caption">填整套的片数，按两只哑铃共四端对称装配计算。先称单根空杆含两个卡扣，其他片型可直接填写上面的档位。</p>
@@ -62,9 +65,43 @@ function equipmentSheet(){
       if(next.handle&&next.weights.some(v=>v<next.handle))throw new Error('单只重量不能小于含卡扣的空杆');
       commit(d=>{d.settings.strength=next;d.settings.dumbbell=active;},{close:'all',message:active?'已启用哑铃训练 · A / B 轮换':'已保存训练设置',undo:true});
     });
+  renderWeightList(form);
   form.addEventListener('input',ev=>{
+    if(ev.target.name==='weights'){
+      renderWeightList(form);$('#plate-results',form).innerHTML='';
+    }
     if(ev.target.name==='handle'||ev.target.name==='total'||ev.target.name.startsWith('plate'))$('#plate-results',form).innerHTML='';
   });
+}
+function renderWeightList(form){
+  const region=$('.q-ready-weights',form);
+  try{
+    const list=parseWeights(textValue(form,'weights'));
+    region.innerHTML=list.map(n=>button(n+' kg'+I('x',14),'dropWeight',n,'','','移除 '+n+' kg')).join('')||
+      '暂时没有确认的档位。可以先不设置。';
+  }catch(_){
+    region.textContent='请核对批量输入的数字和分隔符。';
+  }
+}
+function addKnownWeight(){
+  const {form}=currentSheet(),field=form.elements.weights;
+  const list=parseWeights(field.value);
+  if(list.length>=100)return toast('最多可保存 100 个档位');
+  const total=Number(textValue(form,'total')),handle=Number(textValue(form,'handle'));
+  showQuantity({name:'weights',field,title:'添加单只重量',min:.01,max:300,unit:'kg',value:null,block:0,
+    append(n){
+      if(!n)throw Error('请点选实际重量');
+      if(list.includes(n))throw Error('这个重量已经添加过了');
+      if(total>0&&n>total)throw Error('不能超过整套重量');
+      if(handle>0&&n<handle)throw Error('单只重量不能小于含卡扣的空杆');
+      return list.concat(n).sort((a,b)=>a-b).join('，');
+    }});
+}
+function changeKnownWeights(values){
+  const form=currentSheet().form;
+  form.elements.weights.value=values.join('，');
+  renderWeightList(form);
+  if($('#plate-results',form).children.length)plateResults();
 }
 function parseWeights(raw) {
   if(!raw)return [];
@@ -267,11 +304,15 @@ function reviewPain(id){
 }
 Object.assign(actions,{
   helpEx:movementInfo,equipment:equipmentSheet,weighSchedule:weeklyWeigh,
-  calculatePlates:plateResults,
+  calculatePlates:plateResults,addWeight:addKnownWeight,
+  dropWeight(v){
+    const field=currentSheet().form.elements.weights;
+    changeKnownWeights(parseWeights(field.value).filter(kg=>kg!==Number(v)));
+  },
   chooseWeight(v){
     const field=currentSheet().form.elements.weights,all=parseWeights(field.value),w=Number(v);
-    field.value=(all.includes(w)?all.filter(n=>n!==w):[...all,w].sort((a,b)=>a-b)).join('，');
-    plateResults();
+    if(all.length>=100&&!all.includes(w))throw Error('最多可保存 100 个档位');
+    changeKnownWeights(all.includes(w)?all.filter(n=>n!==w):[...all,w].sort((a,b)=>a-b));
   },
   catalog:()=>pickMoves(),
   manageList:(key,d)=>pickMoves('list',{key,d}),

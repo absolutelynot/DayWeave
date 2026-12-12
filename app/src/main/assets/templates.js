@@ -72,7 +72,7 @@ function dosePanel(id,current){
   const unit=(time?'秒':'次')+(m.unit.endsWith('/侧')?'/侧':'');
   return `<details class="tpl-dose" data-dose="${id}">
     <summary>${m.name}<small class="preset-summary"></small></summary>
-    <div class="caption">按建议填起步值，留空也可以。${m.db?'重量为单只含杆。':''}</div>
+    <div class="caption">点「选」选择数值，留空跟随推荐。${m.db?'重量为单只含杆。':''}</div>
     ${chips('style_'+id,[['count','计次'],['time','计时']],time?'time':'count')}
     <div class="two">
      ${numeric('sets_'+id,['组数','组',1,12],v.sets,'1')}
@@ -104,6 +104,26 @@ function readDraft(view){
   }
   return {...draft,name:textValue(form,'templateName'),base};
 }
+function proposedNames(item){
+  const groups=item.ids.map(id=>Moves.get(id).group.replace(/部$/,''));
+  const ranked=Array.from(new Set(groups)).sort((a,b)=>groups.filter(k=>k===b).length-groups.filter(k=>k===a).length);
+  const first=Moves.get(item.ids[0]),name=ranked.length===1?ranked[0]:ranked.length===2?ranked.join('和'):'综合';
+  const gear=Array.from(new Set(item.ids.map(Moves.equipment)));
+  const kind=gear.length===1?(gear[0]==='无器械'?'自重':gear[0]):'';
+  const title=ranked.length===1?first.group:name;
+  const used=W.library(db).filter(t=>t.id!==item.id).map(t=>t.name.trim().replace(/\s+/g,' '));
+  function next(title,start){
+    let i=start;
+    while(used.includes(title+(i||'')))i++;
+    return title+(i||'');
+  }
+  return [...new Set([next(name+'-模板',1),next(kind+title+'训练',0),next(first.name+(item.ids.length>1?'组合':''),0)])];
+}
+actions.quickName=name=>{
+  const {form}=currentSheet(),field=form.elements.templateName;
+  field.value=name;
+  field.dispatchEvent(new Event('input',{bubbles:true}));
+};
 function templateForm(item,option={}){
   const draft=C.clone(item),copy=option.copy,edit=!!W.lookup(db,draft.id);
   if(!draft.ids.length)return toast('请先选动作');
@@ -112,6 +132,7 @@ function templateForm(item,option={}){
   const fromWorkout=option.session;
   const form=openSheet(edit?'编辑模板':copy?'复制模板':'保存训练模板',`
     ${input('templateName','模板名称',draft.name,'text','required maxlength="28" autocomplete="off" placeholder="例如 胸-模板1"')}
+    <div class="quick-names" aria-label="模板名称建议">${proposedNames(draft).map(n=>button(esc(n),'quickName',n,draft.name===n?'on':'')).join('')}</div>
     <div class="flex"><b>动作顺序 · ${draft.ids.length} 项</b>${button(I('edit',16)+' 编辑动作','draftMoves','','inline')}</div>
     <div class="draft-list">${draft.ids.map((id,i)=>`<span><em>${i+1}</em>${Moves.get(id).name}</span>`).join('')}</div>
     <p class="caption">留空跟随历史。新填的组数、次数、时长和负重先作为起点，之后自动调节。全局锁定优先。</p>
@@ -131,6 +152,9 @@ function templateForm(item,option={}){
       closeAll();render(true);showPlan(dateNow,value.id);
     });
   const v=currentSheet();v.draft=draft;v.tplOptions=option;
+  form.elements.templateName.addEventListener('input',()=>{
+    for(const option of $$('.quick-names button',form))option.classList.toggle('on',option.dataset.v===form.elements.templateName.value);
+  });
   const paintDose=box=>{
     const id=box.dataset.dose,initial=suggested[draft.ids.indexOf(id)];
     const time=textValue(form,'style_'+id)==='time';

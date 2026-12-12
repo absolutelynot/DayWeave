@@ -21,7 +21,7 @@ const segment=(items,selected,a,cls='')=>`<div class="seg ${cls}">${items.map(([
 const hint=(content,name='info',cls='')=>`<div class="hint ${cls}">${I(name,18)}<div>${content}</div></div>`;
 const input=(name,title,value='',type='text',more='')=>`<label class="field"><span>${esc(title)}</span><input name="${name}" type="${type}" value="${esc(value)}" ${more}></label>`;
 const area=(name,title,value='',placeholder='',len=500)=>`<label class="field"><span>${esc(title)}</span><textarea rows="3" name="${name}" placeholder="${esc(placeholder)}" maxlength="${len}">${esc(value)}</textarea></label>`;
-const numeric=(name,spec,value,step='any')=>`<label class="field"><span>${esc(spec[0])} <small>${spec[1]}</small></span><input name="${name}" inputmode="${step==='1'?'numeric':'decimal'}" type="number" min="${spec[2]}" max="${spec[3]}" step="${step}" placeholder="—" value="${value==null?'':esc(value)}"></label>`;
+const numeric=(name,spec,value,step='any')=>quantityField(name,spec,value,step);
 const toggle=(name,title,on,detail='')=>`<label class="switch-row"><span><b>${esc(title)}</b>${detail?'<small>'+esc(detail)+'</small>':''}</span><input type="checkbox" name="${name}" ${on?'checked':''}><i></i></label>`;
 const chips=(name,list,value,multi=false)=>`<div class="chips">${list.map(([id,text])=>`<label><input type="${multi?'checkbox':'radio'}" name="${name}" value="${esc(id)}" ${(multi?value.includes(id):id===value)?'checked':''}><span>${esc(text)}</span></label>`).join('')}</div>`;
 const submit=(title='保存',left='')=>`<div class="bottom-actions">${left}<button class="primary grow" type="submit">${esc(title)}</button></div>`;

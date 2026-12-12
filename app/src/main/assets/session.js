@@ -37,7 +37,7 @@ function editOnce(index){
     kg:loadSpec(ex.id),rest:['组间休息','秒',0,900]};
   const form=openSheet(m.name+' · 仅本次',`
     ${muscleTags(ex.id)}
-    <div class="target-summary">${esc(lineOf(ex))}</div>
+    <div class="target-summary">调整前 · ${esc(lineOf(ex))}</div>
     ${cueLine(ex)}
     ${finished?hint('保留已完成的组，修改只作用于其余各组。计时方式已锁定。','info'):
       chips('mode',[['count','按次数'],['time','按时间']],timed?'time':'count')}
