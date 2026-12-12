@@ -85,7 +85,7 @@ function homeView() {
       (list.length ? empty('check','暂时没有待办','可以回看已完成和跳过的安排。',button('查看全部','filter','all','secondary')) :
         empty('calendar',day<db.settings.start?'这天还没有日程':'给这天留点空间','可以单独记录一次活动，或添加一项安排。',button('添加','add','','secondary')))}</div>
     ${summary.skipped?`<p class="caption">跳过 ${summary.skipped} 项，未计入进度</p>`:''}
-    ${future?'':`<div class="card compact footer-note">${row('note','这一天的感受',data.memo||'写点什么，留给之后的自己','memo','','sand')}</div>`}
+    ${future?'':`<div class="card compact footer-note">${bowelDateRow(day)}${row('note','这一天的感受',data.memo||'写点什么，留给之后的自己','memo','','sand')}</div>`}
     `;
 }
 function planView(){
@@ -127,7 +127,7 @@ function lineGraph(points) {
 function historicRow(d) {
   const data=db.days[d], m=data.measure||{}, list=C.tasks(db,d), done=C.count(list).done;
   const parts=[data.test?'体能测试':'',m.weight?m.weight+' kg':data.measure?'围度与体脂':'',
-    done?'完成 '+done+' 项':'',data.memo||''].filter(Boolean);
+    done?'完成 '+done+' 项':'',data.bowel?bowelCount(data.bowel):'',data.memo||''].filter(Boolean);
   return button(`<span class="history-date">${d.slice(5).replace('-','/')}<small>${C.weekName(d)}</small></span><span class="row-text"><b>${esc(parts.join(' · ')||'查看当天安排')}</b><small>${esc(list.filter(t=>t.status==='done').map(t=>t.title).join('、')||d)}</small></span>${arrow()}`,'history',d,'row');
 }
 function recordsView() {
@@ -153,6 +153,7 @@ function recordsView() {
       ${row('scan','Fitdays 报告',days.find(d=>db.days[d].measure && db.days[d].measure.report)?'最近一次 · '+days.find(d=>db.days[d].measure && db.days[d].measure.report):'从报告图导入体重和身体成分','reportList','','blue')}
       ${row('photos','照片与对比','同角度并排或滑动查看','album')}
       ${row('target','体能测试',days.find(d=>db.days[d].test)?'最近一次 · '+days.find(d=>db.days[d].test):'记录力量、快走和动作反馈','tests','','lilac')}</div>
+    ${bowelSection()}
     ${progressSection()}
     ${sub('打卡历史',linkBtn('按日期查看','calendar'))}
     <div class="card compact">${days.slice(0,10).map(historicRow).join('') ||
@@ -203,6 +204,7 @@ function showHistory(date) {
   const m=data.measure||{};
   const parts=Object.entries(C.metrics).filter(([k])=>m[k]!=null).map(([k,[n,u]])=>n+' '+m[k]+' '+u);
   openSheet(date+' '+C.weekName(date),`<div class="card compact">
+    ${bowelDateRow(date)}
     ${data.test?row('target','体能测试','查看测试和体感','datedTest',date,'lilac'):''}
     ${m.report?row('scan','Fitdays 报告',m.time||date,'reportEdit',date,'blue'):''}
     ${data.measure?row('scale',m.period==='morning'?'早晨测量':'其他时段测量',parts.slice(0,5).join(' · '),'datedMeasure',date,'blue'):''}

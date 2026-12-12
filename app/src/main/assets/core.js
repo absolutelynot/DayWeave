@@ -130,7 +130,7 @@
   function recordDays(db,through = '2199-12-31') {
     return Object.keys(db.days).filter(day => {
       const d = db.days[day];
-      return day <= through && (d.measure || d.test || d.memo || Object.keys(d.entries||{}).length);
+      return day <= through && (d.measure || d.test || d.memo || d.bowel || Object.keys(d.entries||{}).length);
     }).sort().reverse();
   }
   function lastTest(db,day) {
@@ -294,7 +294,7 @@
       const summary = count(list);
       done+=summary.done; total+=summary.total;
       const d=dayData(db,day);
-      if(summary.done || d.measure || d.test || d.memo) days++;
+      if(summary.done || d.measure || d.test || d.memo || d.bowel) days++;
       if (d.test && d.test.walkMinutes) minutes+=d.test.walkMinutes;
       let hasQuick=false,hasSession=false;
       for(const t of list) {

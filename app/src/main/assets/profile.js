@@ -52,7 +52,8 @@ function aboutSheet(){
     <div class="reading"><b>临时练与自动调节</b><p>在「计划 → 临时练」选模板，或按肌肉、器械或关键词挑动作。选择后点「已选」调整顺序，再修改本次组数、时长和单只重量。每个动作可以单独评价。结束后在「记录 → 动作进步」查看实做组和测试。</p><p>训练建议在手机上根据历史计算，按稳定程度调整。点击「我的 → 哑铃配重与进阶」可确认可用档位、关闭自动调节或阅读具体规则。有不适请停止训练。</p></div>
     <div class="reading"><b>快走与有氧</b><p>打开今天的快走或有氧，修改计时目标后点「开始计时」。返回日程仍会保留倒计时，结束后核对实际时长，再打卡。后台或锁屏时系统可能延迟提示。</p></div>
     <div class="reading"><b>身体记录</b><p>点「＋」识别 Fitdays 的中文完整报告图，或手动填体重与围度。核对读数并选择测量时段。一天保存一组趋势数据。照片和报告图需单独导出。</p></div>
-    <div class="reading"><b>数据与隐私</b><p>日循不需要注册，没有网络权限。提醒由系统发出。备份由你选择保存位置，第三方云盘可能会同步文件。GitHub 更新在外部浏览器打开。</p></div>
+    <div class="reading"><b>排便记录</b><p>点「＋ → 记录排便」按次填写。未观察的项目可以留空。点「记录 → 排便记录」查看变化和每次的建议。明确标记未排便才按零次显示，漏记留空。舒适度仅供自己对照。有明显不适请及时就医。</p></div>
+    <div class="reading"><b>数据与隐私</b><p>日循不需要注册，没有网络权限。提醒由系统发出。JSON 备份以明文保存，包括排便和身体记录。由你选择保存位置，第三方云盘可能会同步文件。GitHub 更新在外部浏览器打开。</p></div>
     <div class="reading"><b>建议的适用范围</b><p>面向一般成年人的日常生活参考。次数、组数、阶段和进阶规则是起步示例。若有疾病、伤痛或特殊饮食需求，请咨询合适的专业人士。</p></div>
     <h3>可查阅的资料</h3>
     <ul class="sources"><li>中国营养学会《中国居民膳食指南（2022）》核心推荐</li><li>美国疾控中心 CDC · Adult Activity: An Overview / Measuring Physical Activity Intensity</li><li>Mayo Clinic · Strength training: Get stronger, leaner, healthier</li><li>NHS England · How to record your weight</li></ul>
@@ -86,7 +87,7 @@ function startImport() {
   else {$('#file').value=''; $('#file').click();}
 }
 function startExport(){
-  confirmAction('导出本机数据','JSON 含个人记录和测量数据，不含图片。照片与报告图请在「照片与对比」中单独导出。请保存在可信位置。',()=>{
+  confirmAction('导出本机数据','JSON 明文包含个人记录、排便和测量数据，不含图片。照片与报告图请在「照片与对比」中单独导出。请保存在可信位置。',()=>{
     if(native) native.exportFile();
     else {
       const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));

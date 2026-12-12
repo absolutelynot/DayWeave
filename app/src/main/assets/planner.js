@@ -11,6 +11,7 @@ function quickAdd() {
     ${row('calendar','添加日程','安排一天或重复执行','newTask')}
     ${day<=dateNow?row('scan','识别 Fitdays 报告','选择完整报告图，核对后保存','image','report','blue')+
       row('scale','体重与围度','体重、体脂率、腰腹围等','measure','','blue')+
+      row('bowel','记录排便','时间、形状、颜色和排便感受','bowelAdd',day,'sand')+
       row('camera','添加体态照','拍照或从相册选，按角度对比','photoAdd','','mint')+
       row('bowl','记录饮食','补记一餐或一次加餐','quickLog','meal','apricot')+
       (day===dateNow?row('dumbbell','临时练','使用模板或自选动作，跟练并记录','quickChoice','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+

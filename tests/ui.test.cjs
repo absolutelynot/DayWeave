@@ -53,3 +53,40 @@ test('each library entry has two labelled drawings and valid primary regions',()
     assert.ok(app('Moves.get("'+id+'").error.length')>10);
   }
 });
+
+test('diary renderer labels categories, keeps missing dates unknown and places urgent warnings first',()=>{
+  const app=launch(),handlers=app('Object.keys(actions)');
+  const render=code=>{
+    const html=app(code);
+    for(const [,act] of html.matchAll(/data-a="([a-zA-Z]+)"/g))assert.ok(handlers.includes(act),act);
+    assert.doesNotMatch(html,/NaN|undefined|null/);
+    return html;
+  };
+  const initial=render('actions.tab("records");surface.innerHTML');
+  assert.match(initial,/排便日记/);
+  assert.doesNotMatch(initial,/舒适度均值/);
+  for(const key of app('Object.keys(B.choices)')){
+    const html=render('bowelGroup("'+key+'",{})');
+    assert.ok(html.includes('type="radio"'));
+    assert.doesNotMatch(html,/checked|type="checkbox"/);
+    if(key==='shape')assert.equal((html.match(/class="b-sketch"/g)||[]).length,7);
+    if(key==='color')assert.equal((html.match(/class="b-dot"/g)||[]).length,9);
+  }
+  assert.match(render('bowelDuration(0)'),/value="0" checked/);
+  assert.match(render('bowelDuration(21)'),/value="21" selected/);
+  app('B.save(db,dateNow,{time:"00:00",id:"b_fake",shape:"4",pain:"none",effort:"easy",feeling:"clear",color:"tar"})');
+  const detail=render('bowelScore(B.reviewDay(db,dateNow).items[0])');
+  assert.match(detail,/立即急诊/);assert.doesNotMatch(detail,/b-result|b-total/);
+  assert.match(render('recordsView()'),/需留意/);
+  assert.match(render('homeView()'),/排便记录/);
+  assert.match(render('historicRow(dateNow)'),/排便 1 次/);
+  app('const diaryFixture=B.period(db,dateNow,7)');
+  for(const key of ['count','score','minutes','hard','loose']){
+    const plot=render('bowelPlot(diaryFixture,"'+key+'")');
+    assert.equal((plot.match(/data-a="bowelDay"/g)||[]).length,7);
+    assert.match(plot,/需留意/);
+  }
+  for(const key of app('[...Object.keys(B.choices),"time"]'))render('bowelDistribution(diaryFixture,"'+key+'")');
+  assert.match(render('bowelHistoryRows(diaryFixture)'),/需留意/);
+  assert.match(render('bowelSummary(diaryFixture,B.period(db,C.shift(dateNow,-7),7))'),/不计入舒适度/);
+});

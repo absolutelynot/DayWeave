@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const B = typeof module === 'undefined' ? root.DayBowel : require('./bowel.js');
   const C = typeof module === 'undefined' ? root.DayCore : require('./core.js');
   const W = typeof module === 'undefined' ? root.DayProgram : require('./program.js');
   const M = typeof module === 'undefined' ? root.DayMoves : require('./moves.js');
@@ -181,9 +182,11 @@
       last.set(r.id,r.until||'9999-12-31');
     }
     ok(C.isObject(db.days) && Object.keys(db.days).length<=20000);
+    const bowelIds=new Set();
     for (const [date,d] of Object.entries(db.days)) {
       ok(C.validDate(date));
-      fields(d,['measure','entries','test','memo','swaps']);
+      fields(d,['measure','entries','test','memo','swaps','bowel']);
+      if(d.bowel!==undefined)B.validate(d.bowel,bowelIds);
       if(d.swaps!==undefined)ok(C.isObject(d.swaps)&&Object.keys(d.swaps).length<=200&&
         Object.entries(d.swaps).every(([key,val])=>id(key)&&known(val)));
       opt(d,'memo',v=>str(v,1000));
@@ -225,9 +228,11 @@
     delete next.settings.repo;
     if (current.settings.repo) next.settings.repo=current.settings.repo;
     if (plan) {
+      B.mergePlan(current,next);
       for (const [day,local] of Object.entries(current.days)) {
         const incomingDay = next.days[day] || {};
         const merged={...incomingDay,...C.clone(local)};
+        if(incomingDay.bowel)merged.bowel=incomingDay.bowel;
         if(incomingDay.entries || local.entries)merged.entries={...(incomingDay.entries||{}),...C.clone(local.entries||{})};
         // A circumference-only entry can coexist with an imported scale report.
         if(local.measure && incomingDay.measure) {
