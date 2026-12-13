@@ -144,7 +144,7 @@ function bowelPick(k){
   const group=k==='minutes'?bowelDuration(entry.minutes):bowelGroup(k,entry,cols[k]||3,tip[k]||'');
   const help=k==='minutes'?'按实际情况估计。不必赶时间，也不要久坐或屏气用力。':
     k==='amount'?'香蕉仅用于大致对照，没有统一的理想量。':'点一项即可返回，没留意到可清除。';
-  const form=openSheet('选择'+B.names[k],group+'<p class="caption">'+help+'</p>',null,'b-select');
+  const form=openSheet('选择'+B.names[k],group+'<p class="caption">'+help+'</p>',null,'b-choice-sheet');
   const sheet=currentSheet();
   sheet.selectValue=value=>{
     if(sheet!==currentSheet())return;

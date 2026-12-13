@@ -109,7 +109,7 @@
 .b-advice{padding:12px 14px;background:#f9f5e9;border-radius:15px;color:#6e5933}
 .b-advice b{display:block;font-size:13px;margin-bottom:4px}
 .b-distribution{margin-top:22px;padding-top:16px;border-top:1px solid var(--rule)}
-.b-select{height:40px;border:1px solid #dfebe1;border-radius:13px;background:#f3f6f1;color:var(--green);font-weight:600;
+select.b-select{height:40px;border:1px solid #dfebe1;border-radius:13px;background:#f3f6f1;color:var(--green);font-weight:600;
   font-size:13px;min-width:88px;padding:5px 9px}
 .b-bins{margin-top:10px}
 .b-bin,.b-bin span{display:flex;align-items:center;gap:6px}
@@ -174,8 +174,8 @@
 .b-editor .b-actions{margin-top:4px}
 .b-summary .text-button{font-size:12px;min-height:28px}
 .b-time-cost{justify-content:space-between;background:#fff;border-radius:11px;padding:8px 10px;margin-bottom:11px;font-size:13px}
-.b-select .b-field{margin-top:0}
-.b-select .b-clear{font-size:14px}
+.b-choice-sheet .b-field{margin-top:0}
+.b-choice-sheet .b-clear{font-size:14px}
 @media(max-width:358px){
   .b-review{gap:6px}
   .b-review .b-item{padding:7px;min-height:54px}

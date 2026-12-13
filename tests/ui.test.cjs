@@ -91,6 +91,30 @@ test('diary renderer labels categories, keeps missing dates unknown and places u
   assert.match(render('bowelSummary(diaryFixture,B.period(db,C.shift(dateNow,-7),7))'),/不计入舒适度/);
 });
 
+test('bowel option sheets never share the compact history dropdown layout',()=>{
+  const app=launch();
+  const history=app('bowelDistribution(B.period(db,dateNow,7),"shape")');
+  const dropdown=history.match(/<select class="([^"]+)"/)[1];
+  const choices=app(`
+    sheets.push({form:{elements:{date:{value:dateNow},time:{value:"08:00"}}},
+      bowel:{edits:B.usual},source:dateNow});
+    openSheet=(title,html,save,style)=>{
+      const form={};
+      sheets.push({title,html,style,form});
+      return form;
+    };
+    B.fields.map(key=>{
+      bowelPick(key);
+      return {key,...sheets.pop()};
+    });
+  `);
+  assert.equal(choices.length,10);
+  for(const {key,html,style} of choices){
+    assert.ok(html.includes('data-part="'+key+'"'));
+    assert.ok(!style.split(/\s+/).includes(dropdown),key+' inherits the fixed dropdown height');
+  }
+});
+
 test('the home meal matches its detail, portion changes use buttons and previews do not count as eating',()=>{
   const app=launch(),handlers=app('Object.keys(actions)');
   const render=code=>{
