@@ -9,6 +9,7 @@ let photoFilter='all',photoLimit=24,photoDate=null,compareIds=[],mediaPending=fa
 function mediaAction(kind) {
   if(!vault){toast('请在 Android 应用中使用照片或报告');return;}
   if(mediaPending){toast('图片还在处理，请稍候');return;}
+  if(kind==='report'&&currentSheet()?.measurement&&!currentSheet().form.reportValidity())return;
   photoDate=page==='home' && day<=dateNow?day:dateNow;
   vault.choose(kind);
 }

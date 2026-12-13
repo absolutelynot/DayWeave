@@ -299,3 +299,89 @@ test('the training toast distinguishes a new medal without XP from an unchanged 
   assert.doesNotMatch(app('rewardSummary(d,e,"完成").text'),/XP/);
   assert.equal(app('rewardSummary(e,C.clone(e),"完成").text'),'完成');
 });
+
+// Supply only the form controls needed by the two sheets. Use the actual submit callbacks,
+// OCR parser, storage validation, task calculation and diary writes.
+function measurementApp(){
+  const app=launch();
+  app(String.raw`
+    const today=dateNow,yesterday=C.shift(today,-1);
+    db=C.create(yesterday);
+    db.routines.find(r=>r.type==='weigh').days='1234567';
+    db.routines.push({id:'tape',type:'tape',title:'围度',time:'07:35',hint:'',days:'1234567',from:yesterday,alert:false});
+    const value=(v='')=>({value:v,validity:{},addEventListener(name,fn){this[name]=fn;}});
+    openSheet=(title,html,save)=>{
+      const elements={},nodes={};
+      for(const [attrs,key] of html.matchAll(/<(?:input|textarea)\b[^>]*\bname="(\w+)"[^>]*>/g)){
+        if(attrs.includes('type="radio"')&&!attrs.includes('checked'))continue;
+        elements[key]=value(attrs.match(/\bvalue="([^"]*)"/)?.[1]||'');
+      }
+      const form={elements,addEventListener(){},reportValidity:()=>true,querySelector:s=>{
+        if(s==='.bottom-actions')return null;
+        return nodes[s]??={};
+      }};
+      sheets.push({form,submit:()=>save(form),title,el:{remove(){}}});
+      return form;
+    };
+    closeSheet=()=>sheets.pop();
+    toast=()=>{};
+    const fields=()=>currentSheet().form.elements;
+    const fill=(key,v)=>{const field=fields()[key];field.value=String(v);field.input?.();field.change?.();};
+    const saveTop=()=>currentSheet().submit();
+    const shown=()=>currentSheet().form.querySelector('#merge-note').innerHTML;
+    const saved=(d=today)=>C.dayData(S.decode(localStorage.getItem(STASH)),d).measure;
+    const scan=(d=today)=>reportSheet({id:'',ocr:{width:800,height:1300,
+      lines:[[10,20,150,40,'测试时间 '+d+' 07:10'],[10,60,150,85,'体重 65.4kg'],[10,120,150,140,'体脂率 22%']]}});
+    const status=id=>currentTask(id).status;
+  `);
+  return app;
+}
+test('same-day report commits the live tape and note exactly once with both check-ins',()=>{
+  const app=measurementApp();
+  app('openTask(currentTask("tape"));C.tapeKeys.forEach((k,i)=>fill(k,60.25+i));fill("note","<a>");scan()');
+  assert.match(app('shown()'),/10 项围度和备注/);
+  assert.match(app('shown()'),/&lt;a&gt;/);
+  assert.equal(app('C.recordDays(db).length'),0);
+  app('saveTop()');
+  assert.equal(app('sheets.length'),0);
+  assert.ok(app('C.tapeKeys.every((k,i)=>saved()[k]===60.25+i)'));
+  assert.equal(app('saved().weight'),65.4);
+  assert.equal(app('saved().fat'),22);
+  assert.equal(app('saved().note'),'<a>');
+  assert.equal(app('saved().report.source'),'Fitdays');
+  assert.ok(app('status("weight")==="done"&&status("tape")==="done"'));
+  app('openTask(currentTask("tape"));fill("waist",71.5);fill("hips","");fill("note","更新");actions.reportEdit(today);fill("fat",21);saveTop()');
+  assert.ok(app('saved().waist===71.5&&saved().hips==null&&saved().note==="更新"&&saved().fat===21'));
+});
+test('changing the report date keeps both days separate and returns to the pending form',()=>{
+  const app=measurementApp();
+  app('saveMeasure(db,yesterday,{period:"other",waist:84,note:"旧"});measureSheet(today);fill("belly",79);fill("muscle",43);fill("note","新");scan()');
+  assert.equal(app('Number(fields().muscle.value)'),43);
+  app('fill("date",yesterday)');
+  assert.match(app('shown()'),/返回原表/);
+  assert.equal(app('fields().muscle.value'),'');
+  app('saveTop()');
+  assert.ok(app('saved(yesterday).waist===84&&saved(yesterday).note==="旧"&&saved(yesterday).weight===65.4'));
+  assert.ok(app('saved(yesterday).belly==null&&saved(yesterday).muscle==null&&saved()==null'));
+  assert.ok(app('status("tape")==="open"&&fields().belly.value==="79"&&fields().note.value==="新"'));
+  app('saveTop()');
+  assert.ok(app('saved().belly===79&&saved().muscle===43&&saved().weight==null&&saved().note==="新"'));
+});
+test('cancel, corrected report dates, explicitly skipped tasks and standalone scans respect their scope',()=>{
+  const app=measurementApp();
+  app('for(const id of ["weight","tape"])C.writeEntry(db,today,id,C.entryFor(currentTask(id),{status:"skip"}));openTask(currentTask("tape"));fill("waist",70);scan();closeSheet()');
+  assert.ok(app('fields().waist.value==="70"&&!db.days[today].measure&&status("tape")==="skip"'));
+  app('scan(yesterday);fill("date",today);saveTop()');
+  assert.ok(app('saved().waist===70&&!saved(yesterday)&&status("tape")==="done"&&status("weight")==="skip"'));
+  app('scan();fill("weight",66);saveTop()');
+  assert.equal(app('saved().weight'),65.4);
+  app('saveTop()');
+  assert.ok(app('saved().weight===66&&saved().waist===70'));
+});
+test('a report alone leaves the tape task open for a second step without losing the report',()=>{
+  const app=measurementApp();
+  app('openTask(currentTask("tape"));scan();saveTop()');
+  assert.ok(app('status("tape")==="open"&&status("weight")==="done"&&currentSheet().title==="围度"'));
+  app('fill("hips",92.5);saveTop()');
+  assert.ok(app('saved().hips===92.5&&saved().weight===65.4&&saved().report.source==="Fitdays"&&status("tape")==="done"'));
+});
