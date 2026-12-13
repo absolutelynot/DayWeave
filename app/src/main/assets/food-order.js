@@ -6,6 +6,7 @@ const foodSearchTerms={
   tofuBowl:'家常豆腐饭',tofuEgg:'番茄鸡蛋豆腐饭',shrimpEgg:'虾仁滑蛋饭',fishRice:'清蒸鱼套餐',
   chickenRice:'照烧鸡腿饭',braised:'香菇焖鸡饭',beefRice:'洋葱牛肉饭',salmonRice:'三文鱼杂粮饭',
   noodles:'番茄牛肉米线',chickenNoodle:'菌菇鸡丝米线',spicyNoodle:'肉丝米粉',eggNoodle:'番茄鸡蛋面',
+  luosifen:'锅烧螺蛳粉',
   sobaTofu:'荞麦面轻食',shrimpPasta:'番茄虾仁意面',caesarBowl:'凯撒鸡胸沙拉',shrimpSalad:'鲜虾藜麦碗',
   veganSalad:'豆腐南瓜轻食',eggSalad:'金枪鱼沙拉',cheeseburger:'芝士牛肉堡',chickenBurger:'烤鸡腿堡',
   crispy:'香酥鸡排堡',tunaToast:'金枪鱼三明治',

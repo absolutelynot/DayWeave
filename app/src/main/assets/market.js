@@ -8,6 +8,7 @@
   const sections={veg:'蔬果',meat:'肉蛋水产',bean:'豆制品',grain:'米面主食',dairy:'乳饮与坚果',extra:'调味与汤底'};
   const aliases=[['西红柿','番茄'],['土豆','马铃薯'],['西兰花','西蓝花'],['炒鸡蛋','炒蛋'],['鲜虾','虾'],['虾仁','虾'],
     ['手撕包菜','卷心菜'],['包菜','卷心菜'],['金枪鱼','吞拿鱼'],['牛柳','牛肉'],['鸡胸肉','鸡胸'],['米粉','米线'],
+    ['螺丝粉','螺蛳粉'],['柳州螺蛳粉','螺蛳粉'],['脆皮螺蛳粉','锅烧螺蛳粉'],['锅烧肉螺蛳粉','锅烧螺蛳粉'],
     ['蕃茄','番茄'],['米饭','饭'],['小青菜','青菜'],['红薯','番薯'],['肉沫','肉末'],['优格','酸奶'],['奇异果','猕猴桃']];
   const norm=s=>aliases.reduce((s,[key,v])=>s.split(key).join(v),String(s||'').normalize('NFKC').toLowerCase());
   const split=s=>norm(s).split(/[\s,，、+&/·，。|]+/).filter(Boolean);
@@ -53,6 +54,10 @@
       return words.every(w=>text.includes(w));
     }).sort((a,b)=>Number(norm(b.name).includes(norm(query)))-Number(norm(a.name).includes(norm(query))));
   }
+  function namedDishes(eligible,query){
+    const words=split(query);
+    return words.join('').length<2?[]:eligible.filter(r=>words.every(w=>index(r).title.includes(w)));
+  }
   // [what to buy, typical raw/dry grams per logged gram, shopping note]
   const supply={
     rice:['大米',.4,'家里常吃的米即可，先查米缸。熟饭按约 2.5 倍生米估算。'],
@@ -79,6 +84,9 @@
     patty:['牛肉饼',1.3,'选配料清楚的牛肉饼，核对每块净重和脂肪含量。'],
     beef:['瘦牛肉',1.33,'炒牛肉选里脊或嫩肩，汤面用薄切原味牛肉片。'],
     pork:['猪里脊',1.3,'选瘦肉，炒菜可让店家切丝或切片。'],
+    crispyPork:['熟锅烧肉',1,'选熟食柜的脆皮烧肉，酱汁另装。以带脂烤猪肋肉的可食部分估算，肥瘦差异会影响结果。'],
+    friedBean:['炸腐竹',1,'选即食炸腐竹，按泡汤前的份量记。营养值借用炸豆腐，实际吸油量会有差别。'],
+    sourShoot:['酸笋',1,'按沥干重购买，可选带汤料的螺蛳粉配料包。营养值用熟竹笋近似，未估算盐分。'],
     mince:['猪肉末',1.3,'看肥瘦比例，尽量按当餐份量购买或分装。'],
     salmon:['三文鱼净肉',1.2,'选去刺鱼排，核对冷链和包装，做熟食。'],
     fish:['白肉鱼净片',1.2,'选去骨鱼片，留意细刺。冷冻产品看去冰后的净重。'],
@@ -124,7 +132,7 @@
   function info(code){
     const id=basketKey(code),food=foods[id];
     let group=food.group;
-    if(['tofu','soft','edamame','chickpea','soy'].includes(id))group='bean';
+    if(['tofu','soft','edamame','chickpea','soy','friedBean'].includes(id))group='bean';
     if(group==='drink'||['walnut','peanut','almond'].includes(id))group='dairy';
     if(group==='fruit')group='veg';
     const fallback={
@@ -209,6 +217,6 @@
     }
     return lines.join('\n');
   }
-  const api={guides,sections,search,ingredients,info,combine,cart,key,validate,change,add,resize,check,listText};
+  const api={guides,sections,search,ingredients,namedDishes,info,combine,cart,key,validate,change,add,resize,check,listText};
   if(typeof module!=='undefined')module.exports=api;else root.DayMarket=api;
 })(globalThis);

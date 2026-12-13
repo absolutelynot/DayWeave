@@ -26,7 +26,10 @@
 .w-source{display:flex;align-items:center;gap:12px;border-radius:16px;background:#eef6fa;color:#244f6d;padding:13px;margin:4px 0 16px}
 .w-source b,.w-source small,.w-compare small,.w-compare b,.w-stats small,.w-stats b{display:block}
 .w-source small,.w-compare small,.w-stats small{font-size:12px;line-height:1.6;margin-top:3px;opacity:.88}
-.w-mode{margin-bottom:15px}
+.w-history .w-mode,.w-sports .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:8px 0 15px}
+.w-history .w-mode button,.w-sports .chips span{padding:9px 3px;text-align:center;font-size:14px}
+.w-sports .chips span{width:100%}
+@media(max-width:310px){.w-history .w-mode,.w-sports .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .w-gap,.w-summary,.w-check .hint,.w-card{margin-top:13px}
 .w-card{background:#e8f4ef;color:#204d40;border-radius:17px;padding:15px;margin-bottom:12px}
 .w-card .flex{flex-wrap:wrap;gap:5px}

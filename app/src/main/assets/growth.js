@@ -112,7 +112,8 @@
         items.push(F.aerobic(wear,minutes,sport,record));
         sports.add(kind);
         add('hours',date,wear?.elapsed||minutes*60);
-        if(wear?.km)add(kind+'Km',date,Math.round(wear.km*1000));
+        // Only the walking and running medal series have distance thresholds.
+        if(wear?.km&&['walk','run'].includes(kind))add(kind+'Km',date,Math.round(wear.km*1000));
       }
       if(t?.walkMinutes)count(t.wear,'walk',t.walkMinutes,t);
       for(const e of entries){
@@ -121,7 +122,7 @@
         }
       }
       if(!sports.size)return false;
-      for(const key of sports)if(key!=='aerobic')add(key,date);
+      for(const key of sports)if(['walk','run'].includes(key))add(key,date);
       add('cardio',date);cardioDays++;weekState.cardio=true;
       const n=(cardioWeeks.get(week)||0)+1;cardioWeeks.set(week,n);
       if(n<=3)award(date,'完成步行或有氧',10);

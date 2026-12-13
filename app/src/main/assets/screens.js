@@ -52,7 +52,10 @@ function taskSummary(t){
   if(t.type==='meal'&&!e.note&&!e.choice&&page==='home'&&day===dateNow){
     const idea=mealIdea(t,day);if(idea)return idea;
   }
-  if(e.wear)return watchBrief(e.wear);
+  if(e.wear){
+    const sport=Act.sports[e.wear.sport];
+    return (t.type==='aerobic'&&!t.title.includes(sport)?sport+' · ':'')+watchBrief(e.wear);
+  }
   if(e.minutes) return e.minutes+' 分钟'+(e.pace?' · '+e.pace+' / 公里':'')+(e.hr?' · '+e.hr+' 次/分':'');
   return [e.choice,e.note].filter(Boolean).join(' · ') || (e.foods||[]).join('、') || t.hint || C.types[t.type][0];
 }

@@ -107,7 +107,11 @@
     ["soySprouts","熟黄豆芽","veg",100,"份",6.53,8.47,4.45,168460,"黄豆苗 大豆芽 豆芽菜","soy"],
     ["mungRaw","绿豆芽（生重）","veg",100,"份",5.94,3.04,0.18,169957,"绿豆苗 绿豆芽 豆芽菜 生豆芽",""],
     ["soyRaw","黄豆芽（生重）","veg",100,"份",9.57,13.09,6.7,169284,"大豆芽 豆芽菜 生豆芽","soy"],
-    ["chilli","红辣椒","extra",5,"份",8.81,1.87,0.44,170106,"小米辣 鲜辣椒 红椒",""]
+    ["chilli","红辣椒","extra",5,"份",8.81,1.87,0.44,170106,"小米辣 鲜辣椒 红椒",""],
+    // Proxies for restaurant toppings. The picker and shopping notes identify the reference foods.
+    ["crispyPork","锅烧肉（估）","meat",50,"份",0,20.89,30.86,169178,"锅烧 脆皮五花肉 脆皮烧肉 烧肉","pork"],
+    ["friedBean","炸腐竹（估）","meat",20,"份",8.86,18.82,20.18,172451,"炸豆皮 油炸腐竹 腐竹","soy"],
+    ["sourShoot","酸笋（估）","veg",25,"份",1.92,1.53,0.22,169211,"酸竹笋 笋丝",""]
   ];
   const foods=Object.fromEntries(rows.map(([id,name,group,unit,measure,c,p,f,source,alias,no])=>
     [id,{id,name,group,unit,measure,c,p,f,source,alias,avoid:no?no.split(' '):[]}]));
@@ -146,6 +150,7 @@
   dish('noodles','番茄牛肉米线','noodle','noodle:250 beef:80 tomato:120 greens:100 broth:150 oil:5','番茄汤底，牛肉片配一份青菜。汤分装，按喝小半碗估。');
   dish('chickenNoodle','菌菇鸡丝米线','noodle','noodle:250 chicken:80 mushroom:75 greens:120 broth:150 oil:5','清汤米线加鸡丝、菌菇和青菜，辣油另放。');
   dish('spicyNoodle','微辣肉丝米粉','noodle chuan','noodle:250 pork:80 pepper:60 egg:50 greens:100 broth:150 oil:10','肉丝米粉加一颗蛋和青菜，辣油分开，按喝小半碗汤估。',true);
+  dish('luosifen','锅烧螺蛳粉','noodle','noodle:250 crispyPork:50 greens:80 sourShoot:25 friedBean:20 peanut:10 oil:10','锅烧另放，红油按实际吃下的量调整。锅烧、腐竹和酸笋按相近食材估算，未计汤底和额外加料。',true);
   dish('eggNoodle','番茄鸡蛋汤面','noodle home','wheat:220 egg:100 tomato:150 greens:100 oil:8','番茄汤面配两颗蛋，另加一份绿叶菜，少油。');
   dish('sobaTofu','荞麦面配豆腐毛豆','noodle salad','soba:220 tofu:80 edamame:50 cucumber:100 carrot:50 italian:25','荞麦面拌豆腐和毛豆，黄瓜胡萝卜切丝，油醋汁另放。');
   dish('shrimpPasta','番茄虾仁意面','noodle','pasta:180 shrimp:100 tomato:150 mushroom:80 broccoli:100 oil:10','选番茄底，搭配虾仁、蘑菇、西兰花，不用奶油汁。');

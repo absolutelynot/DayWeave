@@ -108,7 +108,7 @@ function probeFoods(){
   openSheet('自选食材',`<label class="f-search">${I('search',19)}<input name="query" type="search" placeholder="可选搜菜名、食材或别称" maxlength="40" aria-label="查找食材"></label>
     <div class="f-picker-main"></div>`,null,'f-pick');
   const sheet=currentSheet();
-  sheet.picker={plate,pref,group:'common',query:''};
+  sheet.picker={plate,pref,group:'common',query:'',t:s.t};
   sheet.form.oninput=ev=>{
     if(ev.target.name==='query'){sheet.picker.query=ev.target.value.trim().toLowerCase();renderFoods();}
   };
@@ -129,9 +129,12 @@ function renderFoods(){
   const all=Object.values(K.foods),available=all.filter(permitted);
   const list=query?Market.ingredients(available,query):
     group==='common'?quick.map(k=>K.foods[k]).filter(permitted):available.filter(f=>f.group===group);
+  const dishes=query?Market.namedDishes(N.options(db,picker.t,'',true),query).slice(0,4):[];
   const before=form.scrollTop,totals=N.macros(plate);
   $('.f-picker-main',form).innerHTML=`${foodChoices([['common','常用'],...Object.entries(K.groups)],query?'':group,'foodCategory','f-menu-groups')}
     <p class="caption">轻点「＋」加一份，再点按半份增减。点名称可直接选克数。${pref.avoid.length?'已隐藏回避食材。':''}</p>
+    ${dishes.map(r=>plate.dish===r.id?row('bowl',r.name,'已选 · 回到这餐调整份量','foodPickDone','','sand'):
+      row('bowl',r.name,'加入一份套餐 · 约 '+fnum(N.macros(N.plateOf(r)).kcal)+' 千卡，可逐项调整','foodPickDish',r.id,'sand')).join('')}
     ${list.map(food=>{
       const code=food.id,item=plate.parts.find(p=>p.code===code),unit=N.portion(code,pref);
       const p=item||{code,grams:unit},qty=N.serving(p,pref);
@@ -139,7 +142,7 @@ function renderFoods(){
         ${button(`<span class="row-text"><b>${food.name}<em>${item?'已选':qty.text}</em></b><small>${foodTerms(N.foodValue(p),1)}</small></span>`,'foodPart',code,'f-line-name')}
         ${item?mealStepper(code,qty):button(I('plus',18),'foodStep',code,'f-add','1','加一份'+food.name)}
       </div>`;
-    }).join('')||'<p class="caption">没有匹配的食物，请切换类别或检查饮食偏好。</p>'}
+    }).join('')||(dishes.length?'':'<p class="caption">没有匹配的食物，请切换类别或检查饮食偏好。</p>')}
     <div class="f-save"><div><b>已选 ${plate.parts.length} 项</b><small>${foodEnergy(totals)}</small></div>
       ${button('回到这餐','foodPickDone','','primary')}</div>`;
   form.scrollTop=before;
@@ -218,6 +221,19 @@ Object.assign(actions,{
   },
   foodCategory(v){
     const {form,picker}=currentSheet();form.elements.query.value='';picker.query='';picker.group=v;renderFoods();form.scrollTop=0;
+  },
+  foodPickDish(id){
+    const {picker}=currentSheet(),r=N.options(db,picker.t,'',true).find(d=>d.id===id);
+    if(!r)return toast('请核对当前餐次和饮食偏好');
+    const next=N.plateOf(r);
+    if(picker.plate.dish===id)return toast('已选过这份套餐，可回到这餐调整份量');
+    // Add to a copy so a size limit or cancelling never drops chosen sides.
+    for(const {code,grams} of picker.plate.parts){
+      const base=next.parts.find(p=>p.code===code);
+      N.setPart(next,code,grams+(base?.grams||0));
+    }
+    if(picker.plate.dish)next.dish='';
+    closeSheet();foodUsePlate(next,'已选份量');
   },
   foodPickDone(){
     const {plate}=currentSheet().picker;

@@ -5,6 +5,7 @@
   const S=typeof module==='undefined'?root.DayStandards:require('./standards.js');
   const P=typeof module==='undefined'?root.DayStrength:require('./strength.js');
   const A=typeof module==='undefined'?root.DayAssess:require('./assessment.js');
+  const activity=typeof module==='undefined'?root.DayActivity:require('./activity.js');
   const fmt=n=>String(Number(n.toFixed(2)));
   function label(r){
     if(r.seconds){
@@ -36,15 +37,16 @@
   function aerobic(wear,minutes,kind,record={}){
     const type=wear?.sport||kind;
     // Generic cardio may describe different activities on different days.
-    if(type!=='walk'&&type!=='run')return;
+    if(!['walk','run','cycle','swim'].includes(type))return;
     const seconds=wear?.elapsed||minutes*60;
     if(seconds<60)return;
-    const [min,sec]=(wear?.pace||record.pace||'0:00').split(':').map(Number);
-    const pace=min*60+sec;
-    const speed=wear?.km?wear.km*3600/seconds:wear?.speed||(pace?3600/pace:0);
+    const swimming=type==='swim';
+    const km=swimming?wear?.meters/1000:wear?.km;
+    const pace=activity.paceSeconds(swimming?wear?.swimPace:wear?.pace||record.pace);
+    const speed=km?km*3600/seconds:wear?.speed||(pace?(swimming?360:3600)/pace:0);
     const hr=wear?.hr||record.hr||record.walkHR;
     const effort=['easy','fine','hard'].indexOf(record.feel);
-    return {id:type,key:type+'|'+(speed?'speed':'time'),name:type==='walk'?'步行':'跑步',source:'有氧',seconds,speed,hr,effort};
+    return {id:type,key:type+'|'+(speed?'speed':'time'),name:activity.sports[type],source:'有氧',seconds,speed,hr,effort};
   }
   function improved(a,b){
     if(a.seconds){

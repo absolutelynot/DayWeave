@@ -2,77 +2,108 @@
 const Act=window.DayActivity;
 const watchMore=[
   ['步数与步频',['steps','stride','cadence','maxCadence']],
+  ['骑行速度与踏频',['maxSpeed','rpm']],
+  ['趟数与划水效率',['laps','swolf']],
   ['热量与负荷',['activeKcal','totalKcal','load','vo2']],
-  ['最快配速与海拔',['peak','lap','ascent','low','high']],
+  ['最快配速',['peak','lap']],
+  ['爬升与海拔',['ascent','low','high']],
   ['心率恢复与恢复时间',['recoveryDrop','restHours','recoveryStart','recoveryEnd']],
   ['心率区间',['zone1','zone2','zone3','zone4','zone5']]
 ];
-const watchNames={pace:['平均配速','分/公里'],elapsed:['时长','分钟'],...Act.numbers};
-const watchMetrics=['pace','hr','km','elapsed','speed','cadence','steps','maxHR','vo2'];
+const watchNames={pace:['平均配速',Act.paceUnit('pace')],swimPace:['百米配速',Act.paceUnit('swimPace')],elapsed:['时长','分钟'],...Act.numbers};
+const watchMetrics=['pace','swimPace','speed','hr','km','meters','elapsed','cadence','steps','maxSpeed','rpm','laps','swolf','maxHR','activeKcal','totalKcal','load','vo2'];
+const watchDistance=w=>w.meters?w.meters+' 米':w.km?w.km+' 公里':'';
 function watchBrief(w){
-  return [w.km?w.km+' 公里':'',Act.timeText(w.elapsed),w.pace?w.pace+' /公里':'',w.hr?'心率 '+w.hr:''].filter(Boolean).join(' · ');
+  const pace=w.swimPace?w.swimPace+' /100 米':w.pace?w.pace+' /公里':w.speed?w.speed+' km/h':'';
+  return [watchDistance(w),Act.timeText(w.elapsed),pace,w.hr?'心率 '+w.hr:''].filter(Boolean).join(' · ');
 }
 function watchScan(){
   if(!vault)return toast('请在安卓应用中选择截图');
   mediaAction('watch');
 }
 function watchReview(source){
-  const data=window.DayWatchOCR.extract(source);
-  if(!Object.keys(data).length){
-    openSheet('没有读到运动数据',hint('请选择华为运动健康的中文运动详情或分享长图，保留公里数、运动时间、配速等标签。可裁掉地图和账号。','scan')+
+  const data=window.DayWatchOCR.extract(source,{draft:true});
+  if(!Object.keys(data).some(k=>k==='elapsed'||C.has(Act.numbers,k)||C.has(Act.paces,k))){
+    openSheet('没有读到运动数据',hint('请选择华为运动健康的中文运动详情或分享长图，保留运动类型、时长和心率等标签。可裁掉地图和账号。','scan')+
       button('重新选图','watchScan','','primary block')+button('改用手动记录','activityManual','','secondary block w-gap'));
     return;
   }
   const date=data.date||photoDate||dateNow,foundDate=!!data.date;
   delete data.date;
+  // Retain the measured distance if the user supplies or corrects the title.
+  if(data.km&&!data.meters&&data.km<=100)data.meters=Math.round(data.km*1e6)/1000;
+  else if(data.meters&&!data.km)data.km=data.meters/1000;
+  if(!data.sport){
+    const selected=currentSheet()?.form.elements.cardioSport?.value;
+    if(selected&&selected!=='other')data.sport=selected;
+  }
   activityForm({date,data:{...data,source:'huawei'},foundDate});
 }
 function watchField(k,w){
-  if(C.has(Act.paces,k))return quantityField(k,[Act.paces[k],'分/公里'],w[k],'1','pace');
+  if(C.has(Act.paces,k))return quantityField(k,[Act.paces[k],Act.paceUnit(k)],w[k],'1','pace');
   return numeric(k,Act.numbers[k],w[k],Act.decimal.includes(k)?'any':'1');
 }
 const watchSize={duration:['运动时长','分钟',0,1440],tail:['余秒','秒',0,59]};
 function watchInput(form,source){
   const date=textValue(form,'date'),sport=textValue(form,'sport');
   if(!C.validDate(date)||date>dateNow)throw Error('请核对运动日期，不能晚于今天');
-  if(!C.has(Act.sports,sport))throw Error('请先选步行或跑步');
+  if(!C.has(Act.sports,sport))throw Error('请先选择运动类型');
   const {duration=0,tail=0}=readNumbers(form,watchSize),elapsed=duration*60+tail;
   if(!Act.accept('elapsed',elapsed))throw Error('请填写实际运动时长，最多 24 小时');
-  const w={sport,source,elapsed,...readNumbers(form,Act.numbers)};
+  const spec=Object.fromEntries(Object.entries(Act.numbers).filter(([k])=>Act.supports(sport,k)));
+  const w={sport,source,elapsed,...readNumbers(form,spec)};
   const start=textValue(form,'start');if(start)w.start=start;
   for(const k of Object.keys(Act.paces)){
+    if(!Act.supports(sport,k))continue;
     const v=textValue(form,k).replace('：',':');
     if(v&&!C.validPace(v))throw Error('请按 分:秒 填写'+Act.paces[k]);
     if(v)w[k]=v;
   }
   return {w:Act.validate(w),date};
 }
+function watchFields(form,sport){
+  for(const field of $$('.q-field',form)){
+    const input=$('input',field);
+    field.hidden=input.disabled=!Act.supports(sport,input.name);
+  }
+  for(const group of $$('.w-details details',form)){
+    const fields=$$('.q-field input',group).filter(el=>!el.disabled);
+    group.hidden=!fields.length;
+    const count=fields.filter(el=>el.value!=='').length;
+    $('summary small',group).textContent=count?count+' 项':'选填';
+  }
+  const other=$('.w-other',form);
+  other.hidden=sport!=='other';
+}
 function activityForm({date,data:w={},id='',note='',feel='',foundDate=true}){
   const editing=!!id,test=id==='@test',scan=w.source==='huawei';
-  const title=editing?'编辑'+Act.sports[w.sport]:scan?'核对运动截图':'记录步行或跑步';
+  const legacy=editing&&w.sport==='other'&&!w.source;
+  const locked=editing&&!legacy;
+  const options=Object.entries(Act.sports).filter(([k])=>!legacy||k!=='walk');
+  const title=editing?'编辑'+Act.sports[w.sport]:scan?'核对运动截图':'记录有氧运动';
   const form=openSheet(title,`
     ${scan?`<div class="w-source">${I('scan',20)}<span><b>华为运动健康</b><small>${editing?'已保存核对后的数据':'原图不留存，请核对时间和数值'}</small></span></div>`:''}
     ${scan&&!foundDate?hint('没有读到运动日期，暂用所选日期，请核对。','calendar','sand'):''}
-    <div class="control"><span>${editing?'运动类型':w.sport?'确认运动类型':'选择运动类型'}</span>
-      ${editing?tag(Act.sports[w.sport]):chips('sport',Object.entries(Act.sports),w.sport||'')}
-      ${editing?`<input type="hidden" name="sport" value="${w.sport}">`:''}</div>
+    <div class="control w-sports"><span>${editing?'运动类型':w.sport?'确认运动类型':'选择运动类型'}</span>
+      ${locked?tag(Act.sports[w.sport]):chips('sport',options,w.sport||'')}
+      ${locked?`<input type="hidden" name="sport" value="${w.sport}">`:''}</div>
     <div class="two">${input('date','日期',date,'date','required max="'+dateNow+'" min="1900-01-01"'+(editing?' readonly':''))}
     ${input('start','开始时间',w.start||'','time')}</div>
     <div class="two">${numeric('duration',watchSize.duration,w.elapsed?Math.floor(w.elapsed/60):'','1')}
     ${numeric('tail',watchSize.tail,w.elapsed?w.elapsed%60:0,'1')}</div>
-    <div class="two">${['km','pace','hr','maxHR','speed'].map(k=>watchField(k,w)).join('')}</div>
+    <div class="two">${['km','pace','meters','swimPace','speed','hr','maxHR'].map(k=>watchField(k,w)).join('')}</div>
     <div class="w-check" aria-live="polite"></div>
     <div class="w-details">
     ${watchMore.map(([label,keys])=>{
-      const filled=keys.filter(k=>w[k]!=null);
-      return `<details class="a-feedback"><summary>${label}<small>${filled.length?filled.length+' 项':'选填'}</small></summary>
+      return `<details class="a-feedback"><summary>${label}<small></small></summary>
         <div class="two">${keys.map(k=>watchField(k,w)).join('')}</div>
         ${keys.includes('recoveryDrop')?'<p class="caption">「降低」按手表显示单独记录，不用开始和结束心率相减。</p>':''}
         ${keys.includes('peak')?'<p class="caption">实时最快和最快整公里表示不同的统计范围。两项都与平均配速分开保存。</p>':''}
       </details>`;
     }).join('')}</div>
     ${test?'':`<div class="control"><span>体感（选填）</span>${chips('feel',[['','未填'],...feelings],feel)}</div>`}
-    ${area('note','感受与备注（选填）',note,'例如，坡度、天气、呼吸和疲劳感')}
+    <p class="caption w-other">可在备注里写运动名称，方便以后区分。</p>
+    ${area('note','感受与备注（选填）',note,'例如，骑车通勤、泳姿或拳击回合数')}
     <p class="caption">时长必填，其余数据可留空。手表数据只作对比，不据此自动加量。日统计按分钟计。</p>
     ${submit(editing?'保存修改':'确认记录',editing?button('删除','activityDelete',id,'secondary red',date):'')}`,f=>{
       const {date:d,w:data}=watchInput(f,scan?'huawei':'manual');
@@ -84,13 +115,14 @@ function activityForm({date,data:w={},id='',note='',feel='',foundDate=true}){
       else proceed();
     },'w-form');
   const refresh=()=>{
+    watchFields(form,textValue(form,'sport'));
     const box=$('.w-check',form);box.innerHTML='';
     try{
       const {w:data,date:d}=watchInput(form,w.source||'manual');
       const guess=Act.estimate(data),issue=Act.issues(data);
       if(issue)box.innerHTML=hint(issue+'，请核对。','info','sand');
       if(Object.keys(guess).length){
-        box.innerHTML+=button('按时长和距离填入 '+[guess.pace&&'配速 '+guess.pace,guess.speed&&guess.speed+' km/h'].filter(Boolean).join(' · '),'activityEstimate','','inline');
+        box.innerHTML+=button('按时长和距离填入 '+[guess.pace&&'配速 '+guess.pace,guess.swimPace&&'百米配速 '+guess.swimPace,guess.speed&&guess.speed+' km/h'].filter(Boolean).join(' · '),'activityEstimate','','inline');
       }
       if(!editing){
         const {matches}=Act.destinations(db,d,data),r=matches.find(row=>row.rank>=2);
@@ -137,37 +169,42 @@ function applyActivity(id){
 }
 function watchCompare(records,i=0){
   const a=records[i]?.data,other=Act.comparable(records,i);
-  if(!other)return '<p class="caption">积累同类且时长相近的记录后，可对照配速和平均心率。</p>';
+  if(a.sport==='other')return '<p class="caption">其他有氧可能包含不同项目，仅展示记录和趋势。</p>';
+  if(!other)return '<p class="caption">积累同类且时长相近的记录后，可对照'+({cycle:'均速和平均心率',swim:'百米配速和平均心率',boxing:'平均心率'}[a.sport]||'配速和平均心率')+'。</p>';
   const b=other.data,change=[];
-  if(a.pace&&b.pace){
-    const diff=Act.paceSeconds(a.pace)-Act.paceSeconds(b.pace);
-    change.push(diff?'每公里'+(diff>0?'慢':'快')+' '+Math.abs(diff)+' 秒':'平均配速相同');
+  const key=a.sport==='swim'?'swimPace':'pace';
+  if(a[key]&&b[key]){
+    const diff=Act.paceSeconds(a[key])-Act.paceSeconds(b[key]);
+    change.push(diff?(key==='swimPace'?'每百米':'每公里')+(diff>0?'慢':'快')+' '+Math.abs(diff)+' 秒':'平均配速相同');
   }else if(a.speed&&b.speed){
     const diff=a.speed-b.speed;
     change.push('平均速度'+(diff?(diff>0?'高':'低')+' '+formatted(Math.abs(diff))+' km/h':'相同'));
   }
   if(a.hr&&b.hr)change.push('平均心率'+(a.hr===b.hr?'相同':(a.hr>b.hr?'高':'低')+' '+Math.abs(a.hr-b.hr)+' 次/分'));
   return `<div class="w-compare"><small>对比 ${other.date} ${b.start||''} · ${Act.timeText(b.elapsed)}</small>
-    <b>${change.join('，')}</b><small>同类运动，时长相差不超过 20%。路线和体感也会影响结果。</small></div>`;
+    <b>${change.join('，')}</b><small>同类运动，时长相差不超过 20%。环境和体感也会影响结果。</small></div>`;
 }
 function watchSummary(r){
-  const w=r.data,stats=[['时长',Act.timeText(w.elapsed)],['平均配速',w.pace||'—'],['平均心率',w.hr||'—']];
+  const w=r.data;
+  const metric=w.sport==='cycle'?['均速 km/h',w.speed]:w.sport==='swim'?['百米配速',w.swimPace]:
+    Act.supports(w.sport,'pace')?['平均配速',w.pace]:w.activeKcal!=null?['活动千卡',w.activeKcal]:['最高心率',w.maxHR];
+  const stats=[['时长',Act.timeText(w.elapsed)],[metric[0],metric[1]??'—'],['平均心率',w.hr||'—']];
   return `<div class="w-card"><div class="flex"><b>${r.date} · ${Act.sports[w.sport]} ${w.start||''}</b>
     ${tag(w.source==='huawei'?'华为截图':r.test?'体能测试':'手动记录')}</div>
-    ${w.km?`<div class="w-dist"><strong>${w.km}</strong> 公里</div>`:''}
+    ${watchDistance(w)?`<div class="w-dist"><strong>${w.meters||w.km}</strong> ${w.meters?'米':'公里'}</div>`:''}
     <div class="w-stats">${stats.map(([name,v])=>`<span><small>${name}</small><b>${v}</b></span>`).join('')}</div>
     </div>`;
 }
 function activitySection(){
   const records=Act.list(db,dateNow,range);
-  return `${sub('步行与跑步',linkBtn('记录运动','activityHub'))}<div class="card compact">
-    ${row('walk',records.length?'近 '+range+' 天 · '+records.length+' 次运动':'步行与跑步记录',records.length?
-      '最近 · '+Act.sports[records[0].data.sport]+' '+watchBrief(records[0].data):'导入华为截图或手动记录，比较配速和心率','activityHistory','','blue')}</div>`;
+  return `${sub('有氧运动',linkBtn('记录运动','activityHub'))}<div class="card compact">
+    ${row('heart',records.length?(range?'近 '+range+' 天':'全部')+' · '+records.length+' 次运动':'有氧运动记录',records.length?
+      '最近 · '+Act.sports[records[0].data.sport]+' '+watchBrief(records[0].data):'导入华为截图或手动记录，按项目看趋势','activityHistory','','blue')}</div>`;
 }
 function activityHub(){
-  openSheet('步行与跑步',row('scan','识别华为运动截图','选华为运动健康长图或数据卡片','watchScan','','blue')+
-    row('walk','手动记录','选步行或跑步，填时长就能保存','activityManual')+
-    row('stats','记录与对比','分开看两种运动的配速、心率和距离','activityHistory','','lilac')+
+  openSheet('有氧运动',row('scan','识别华为运动截图','选华为运动健康长图或数据卡片','watchScan','','blue')+
+    row('heart','手动记录','步行、跑步、骑行、游泳、拳击及其他有氧','activityManual')+
+    row('stats','记录与对比','按运动类型查看时长、心率等变化','activityHistory','','lilac')+
     hint('也可在相册中把截图分享给日循。请保留中文指标和数字，可裁掉地图与账号。截图只在本机识别，不保存原图。','lock'));
 }
 function watchHistory(sport='',days=range,key='',show=30){
@@ -178,9 +215,9 @@ function watchHistory(sport='',days=range,key='',show=30){
   if(!choices.includes(key))key=choices[0];
   const points=Act.series(list,key);
   const latest=list[0],unit=watchNames[key]?.[1];
-  const format=v=>key==='pace'?Act.paceText(Math.max(0,Math.round(v))):formatted(v,1);
-  const form=openSheet('步行与跑步',`<div class="flex w-mode">${segment(Object.entries(Act.sports),sport,'activitySport')}
-    ${linkBtn('加一条','activityHub')}</div>
+  const format=v=>C.has(Act.paces,key)?Act.paceText(Math.max(0,Math.round(v))):formatted(v,1);
+  const form=openSheet('有氧运动',`<div class="flex"><b>运动类型</b>${linkBtn('加一条','activityManual',sport)}</div>
+    ${segment(Object.entries(Act.sports),sport,'activitySport','w-mode')}
     ${segment([[7,'7 天'],[30,'30 天'],[90,'90 天'],[0,'全部']],days,'activityDays','wide')}
     ${latest?`<div class="w-summary">${watchSummary(latest)}${watchCompare(list)}</div>
       <label class="field"><span>变化趋势</span><select name="watchKey" aria-label="变化趋势">
@@ -188,8 +225,8 @@ function watchHistory(sport='',days=range,key='',show=30){
       ${lineGraph(points,format)}
       <p class="caption">曲线每天取最后一次填过的值（${unit}）。下方保留每次运动。</p>
       <h3>全部 ${list.length} 次${Act.sports[sport]}</h3>
-      ${list.slice(0,show).map(r=>button(badge('walk','blue',18)+'<span class="row-text"><b>'+r.date+' '+(r.data.start||'')+
-        (r.test?' · 体能测试':'')+'</b><small>'+watchBrief(r.data)+'</small></span>'+arrow(),'activityDetails',r.id,'row',r.date)).join('')}
+      ${list.slice(0,show).map(r=>button(badge(sport==='walk'?'walk':'heart','blue',18)+'<span class="row-text"><b>'+r.date+' '+(r.data.start||'')+
+        (r.test?' · 体能测试':'')+'</b><small>'+watchBrief(r.data)+'</small>'+(r.note?'<small>'+esc(r.note)+'</small>':'')+'</span>'+arrow(),'activityDetails',r.id,'row',r.date)).join('')}
       ${list.length>show?button('继续查看','activityMore','','secondary block'):''}`:
       empty('walk','还没有这段时间的'+Act.sports[sport]+'记录','选择更长的时间范围，或添加运动。',button('手动记录','activityManual',sport,'primary'))}
       ${button(I('scan',18)+' 识别华为运动截图','watchScan','','scan-report')}`,null,'w-history');
@@ -203,11 +240,11 @@ function watchDetails(id,date){
   const list=Act.list(db,dateNow),i=list.findIndex(r=>r.id===id&&r.date===date),r=list[i];
   if(!r)return toast('没有找到这条记录');
   const w=r.data;
-  const groups=[['速度与心率',['speed','maxHR']],...watchMore];
+  const groups=[['运动指标',['speed','maxHR']],...watchMore];
   const details=groups.map(([label,keys])=>{
     const present=keys.filter(k=>w[k]!=null);if(!present.length)return '';
     return `<section class="w-lines"><h3>${label}</h3>${present.map(k=>`<div><span>${Act.paces[k]||Act.numbers[k][0]}</span>
-       <b>${w[k]} ${Act.paces[k]?'分/公里':Act.numbers[k][1]}</b></div>`).join('')}</section>`;
+       <b>${w[k]} ${Act.paces[k]?Act.paceUnit(k):Act.numbers[k][1]}</b></div>`).join('')}</section>`;
   }).join('');
   openSheet(Act.sports[w.sport]+'详情',watchSummary(r)+watchCompare(list,i)+
     (r.test?hint('这次运动记在体能测试里，有氧时间只计一次。','target','lilac'):'')+
@@ -224,7 +261,8 @@ Object.assign(actions,{
   activityDetails:watchDetails,
   activityManual(sport){
     const date=page==='home'&&day<=dateNow?day:dateNow;
-    activityForm({date,data:{source:'manual',sport:sport||'walk',start:date===dateNow?C.stamp():''}});
+    const selected=currentSheet()?.form.elements.cardioSport?.value;
+    activityForm({date,data:{source:'manual',sport:sport||selected||'walk',start:date===dateNow?C.stamp():''}});
   },
   activityEstimate(){
     const f=currentSheet().form,{w}=watchInput(f,'manual');

@@ -46,7 +46,8 @@ function walkSheet(t) {
   if(e.wear)return activityForm({date:day,id:t.id,data:e.wear,note:e.note,feel:e.feel});
   const minutes=walking?C.walkTarget(db,day):(t.minutes||20);
   const form=openSheet(t.title,taskHead(t)+hint(walking?'先慢走，能说话但不太能唱歌可作为中等强度参考。根据体感调整，心率仅作记录。':'选择喜欢的活动，按体感调整时长和强度。','heart')+
-    (!e.activity?`<div class="w-links">${row('scan','使用华为运动截图','读取距离、时长、心率和配速','watchScan','','blue')}${button('手动记距离与秒数','activityManual',walking?'walk':'run','inline')}</div>`:'')+
+    (walking?'':`<div class="control w-sports"><span>运动类型</span>${chips('cardioSport',Object.entries(Act.sports).filter(([k])=>k!=='walk'),'other')}</div>`)+
+    (!e.activity?`<div class="w-links">${row('scan','使用华为运动截图','核对运动类型、时长、心率等数据','watchScan','','blue')}${button('手动补充详细数据','activityManual',walking?'walk':'','inline')}</div>`:'')+
     ((day===dateNow && t.status==='open')||e.activity?'<div id="cardio-clock"></div>':'')+
     (walking?poseArt('walk'):'')+
     `<div class="two">${numeric('minutes',walkNumbers.minutes,e.minutes,'1')}${numeric('hr',walkNumbers.hr,e.hr,'1')}</div>
@@ -60,7 +61,9 @@ function walkSheet(t) {
       if(!numbers.minutes)throw new Error('请填入实际运动时长');
       if(pace && !C.validPace(pace))throw new Error('配速请按 分:秒 填写，秒数小于 60');
       const active=currentSheet().cardio && currentSheet().cardio.timer;
-      if(record(t,{status:'done',activity:undefined,hr:undefined,pace:pace||undefined,...numbers,feel:textValue(f,'feel'),note:textValue(f,'note')},defaultFinish) && active)cancelCues();
+      const sport=textValue(f,'cardioSport');
+      const wear=walking?undefined:{sport,source:'manual',elapsed:numbers.minutes*60,...(numbers.hr?{hr:numbers.hr}:{})};
+      if(record(t,{status:'done',activity:undefined,wear,hr:undefined,pace:pace||undefined,...numbers,feel:textValue(f,'feel'),note:textValue(f,'note')},defaultFinish) && active)cancelCues();
     });
   currentSheet().quantityContext={date:day,kind:t.type};
   if($('#cardio-clock',form)) {

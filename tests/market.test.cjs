@@ -7,6 +7,22 @@ const N=require('../app/src/main/assets/nutrition.js');
 const M=require('../app/src/main/assets/market.js');
 const date='2024-07-25',fresh=()=>C.create(date),plate=id=>N.plateOf(K.lookup[id]);
 const all=t=>M.search(K.recipes,t).map(v=>v.id);
+test('crispy pork noodles are findable from both pickers, editable and subject to exclusions',()=>{
+  const db=fresh(),meal={slot:'main',title:'晚餐'},options=()=>N.options(db,meal,'',true);
+  for(const query of ['锅烧螺蛳粉','螺蛳粉','螺丝粉','锅烧','柳州螺蛳粉','锅烧 螺丝粉']){
+    assert.equal(M.search(options(),query)[0].id,'luosifen');
+    assert.equal(M.namedDishes(options(),query)[0].id,'luosifen');
+  }
+  const mealPlate=plate('luosifen'),macros=N.macros(mealPlate);
+  N.setPart(mealPlate,'oil',0);
+  assert.equal(Math.round(macros.kcal-N.macros(mealPlate).kcal),90);
+  assert.ok(M.combine([{plate:mealPlate,n:1}]).some(item=>item.name==='熟锅烧肉'));
+  assert.equal(M.ingredients(Object.values(K.foods),'锅烧')[0].id,'crispyPork');
+  for(const avoid of [['pork'],['nuts'],['soy'],[]]){
+    N.ensure(db).prefs={like:['noodle'],avoid,heat:avoid.length?'any':'none',rice:100};
+    assert.equal(M.namedDishes(options(),'螺蛳粉').length,0);
+  }
+});
 test('catalogue matches every published dish with a complete cooking guide and a purchasing tip',()=>{
   assert.deepEqual([K.recipes.filter(r=>r.slot==='breakfast').length,K.recipes.filter(r=>r.slot==='snack').length],[16,14]);
   assert.equal(new Set(K.recipes.map(v=>v.name)).size,K.recipes.length);

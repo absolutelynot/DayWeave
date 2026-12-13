@@ -6,7 +6,7 @@ function assessmentItem(id,t,date){
     ${watchSummary({date,data:t.wear,test:true})}
     <input type="hidden" name="walkMinutes" value="${t.walkMinutes}">
     ${area('walkNote','步行感受',t.walkNote)}
-    <p class="caption">已计入有氧时长。可在「记录 → 步行与跑步」编辑手表数据。</p></section>`;
+    <p class="caption">已计入有氧时长。可在「记录 → 有氧运动」编辑手表数据。</p></section>`;
   const fields=keys.map(k=>numeric(k,C.testFields[k],t[k],'1')).join('');
   const last=keys.map(k=>{
     const points=Assess.history(db,C.shift(date,-1),k),p=points[points.length-1];

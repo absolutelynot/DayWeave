@@ -16,7 +16,7 @@ function quickAdd() {
       row('camera','添加体态照','拍照或从相册选，按角度对比','photoAdd','','mint')+
       row('bowl','记录饮食','补记一餐或一次加餐','quickLog','meal','apricot')+
       (day===dateNow?row('dumbbell','临时练','使用模板或自选动作，跟练并记录','quickChoice','','lilac'):row('dumbbell','补记动作','按组记录次数、时长或重量','logPicker',day,'lilac'))+
-      row('walk','记录运动','华为截图、步行、跑步、有氧和力量','quickSport')+
+      row('walk','记录运动','华为截图、骑行等有氧和力量训练','quickSport')+
       row('target','体能测试','按需选择力量、核心、平衡和步行项目','test','','lilac')+
       row('note','当天感受','记录睡眠、精力或其他感受','memo','','sand'):''}</div>`);
 }
@@ -126,11 +126,11 @@ Object.assign(actions,{
   profile:profileSheet,guide:trainingGuide,
   quickSport(){openSheet('记录运动',
     row('scan','识别华为运动截图','在本机提取数据，核对后再保存','watchScan','','blue')+
-    row('stats','步行或跑步','手动选距离、时长和心率，查看对比','activityHub')+
+    row('stats','有氧运动','步行、跑步、骑行、游泳、拳击等 · 记录与对比','activityHub')+
     (day===dateNow?row('play','临时练','套用模板或自选动作，带入上次的训练数据','quickChoice'):'')+
     row('note','补记单个动作','实际完成的组数、次数或负重','logPicker',day,'lilac')+
     row('walk','快走','时长、配速和心率','quickLog','walk')+
-    row('heart','其他有氧','骑车、体感游戏等','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
+    row('heart','有氧计时打卡','骑行、跑步、游泳、拳击或其他有氧','quickLog','aerobic')+row('dumbbell','力量训练','自重或哑铃练习','quickLog','gym','lilac'));},
   quickLog(type){
     if(!canLog())return;
     const options=C.tasks(db,day).filter(t=>t.status==='open'&&t.type===type);

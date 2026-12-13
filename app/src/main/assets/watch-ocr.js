@@ -5,12 +5,15 @@
   const A=typeof module==='undefined'?root.DayActivity:require('./activity.js');
   const norm=text=>String(text).normalize('NFKC').replace(/[\s|丨•·]/g,'')
     .replace(/[′’‘´\x60]/g,"'").replace(/[″“”]/g,'"').replace(/氧|氣|氯/g,'氧')
-    .replace(/攝/g,'摄').replace(/吋/g,'时').replace(/カ/g,'力').replace(/配遠/g,'配速').replace(/幹卡/g,'千卡');
+    .replace(/攝/g,'摄').replace(/吋/g,'时').replace(/カ/g,'力').replace(/配遠/g,'配速')
+    .replace(/[干幹]卡/g,'千卡').replace(/趟教/g,'趟数');
   const scalar=s=>{
-    const m=s.replace(/,(?=\d{3}(?:\D|$))/g,'').match(/^(-?\d+(?:\.\d+)?)(?:\.|$|次|米|毫|厘|千|公|小|步|低|中|高|分|bpm|kg|km|kcal|m[lL]?|cm|\/)/i);
+    const m=s.replace(/,(?=\d{3}(?:\D|$))/g,'').match(/^(-?\d+(?:\.\d+)?)(?:\.|$|次|米|毫|厘|千|公|小|步|转|趟|低|中|高|分|bpm|kg|km|kcal|rpm|m[lL]?|cm|\/)/i);
     return m?Number(m[1]):undefined;
   };
   function time(s){
+    const words=s.match(/^(?:(\d{1,2})小时)?(?:(\d{1,3})分(?:钟)?)?(?:(\d{1,2})秒)?$/);
+    if(words&&s&&Number(words[3]||0)<60)return (Number(words[1]||0)*60+Number(words[2]||0))*60+Number(words[3]||0);
     const match=s.match(/^(?:(\d{1,2}):)?([0-5]?\d):([0-5]\d)$/);
     return match?(+(match[1]||0)*60+Number(match[2]))*60+Number(match[3]):undefined;
   }
@@ -20,8 +23,21 @@
     const result=Number(match[1])+':'+C.pad(Number(match[2]));
     if(C.validPace(result))return result;
   }
-  const kmUnit=/^(公里|千米|km)$/i;
-  function extract(source){
+  const distanceUnit=/^(公里|千米|km|米|m)$/i;
+  const metricUnit=/^(米|m)$/i;
+  const titles={
+    walk:/^(?:户外|室内)?(?:步行|健走|快走)$/,
+    run:/^(?:户外|室内|越野)?(?:跑步|慢跑)$/,
+    cycle:/^(?:户外|室内|公路|山地|自由)?(?:骑行|骑车|自行车|单车|动感单车)$/,
+    swim:/^(?:泳池|水池|室内|户外|开放水域|公开水域|自由)?游泳$/,
+    boxing:/^(?:自由|有氧|健身|搏击|体感)?拳击(?:训练)?$|^搏击操$/,
+    other:/^(?:其他有氧|有氧训练|自由训练|有氧运动|椭圆机|跳绳|划船机)$/
+  };
+  function distance(s){
+    const m=s.replace(/,(?=\d{3})/g,'').match(/^(\d{1,6}(?:\.\d{1,3})?)\.?(公里|千米|km|米|m)?$/i);
+    if(m)return {n:Number(m[1]),unit:m[2]};
+  }
+  function extract(source,{draft=false}={}){
     const width=Number(source?.width),height=Number(source?.height);
     if(!(width>0&&height>0&&Array.isArray(source.lines)))return {};
     const rows=[];
@@ -57,11 +73,18 @@
         if(nearby.length)return nearby.sort((a,b)=>a.d-b.d)[0].v;
       }
     }
-    // Require multiple recognizable labels before looking for a date, distance or chart.
-    const metrics=rows.filter(r=>/运动时间|运动时长|距离|总消耗|平均心率|最大心率|最高心率|平均速度|平均步频|平均配速|步数|累计爬升|活动热量|最大摄氧量/.test(r.s));
-    if(metrics.length<2)return {};
+    // Crops can contain only a workout timer. Otherwise require a title or multiple metrics.
+    const metrics=rows.filter(r=>/运动时间|运动时长|运动用时|总时长|骑行时间|游泳时间|训练时间|训练时长|距离|里程|总消耗|平均心率|最大心率|最高心率|平均速度|平均骑速|平均时速|平均步频|平均踏频|平均配速|百米配速|趟数|SWOLF|步数|累计爬升|活动热量|训练负荷|最大摄氧量/i.test(r.s));
+    if(!metrics.length)return {};
     const first=metrics[0],top=first.t;
     const header=rows.filter(r=>r.y<top+width*.1&&r.y>top-width*.96);
+    const types=Object.entries(titles).filter(([,pattern])=>rows.some(r=>r.y<top+width*.1&&pattern.test(r.s)));
+    if(types.length===1)out.sport=types[0][0];
+    if(!types.length){
+      if(rows.some(r=>/SWOLF|百米配速|\/100(?:米|m)|泳池长度/i.test(r.s)))out.sport='swim';
+      else if(rows.some(r=>/^(?:平均踏频|骑行时间|骑行距离)/.test(r.s)))out.sport='cycle';
+    }
+    if(metrics.length<2&&!out.sport&&!/^(?:运动时间|运动时长|运动用时|训练时间|训练时长)/.test(first.s))return {};
     for(const r of header){
       const m=r.raw.match(/(20\d\d)\s*[-/.年]\s*(\d{1,2})\s*[-/.月]\s*(\d{1,2})日?\s*(\d{1,2}:[0-5]\d)?/);
       if(m){
@@ -74,27 +97,37 @@
           if(hh)out.start=hh.s;
         }
       }
-      if(/^(?:户外|室内)?(?:步行|健走|快走)$/.test(r.s))out.sport='walk';
-      if(/^(?:户外|室内|越野)?(?:跑步|慢跑)$/.test(r.s))out.sport='run';
     }
-    let distance;
     const picks=[];
     for(const a of header){
-      const exact=a.s.match(/^(\d{1,3}(?:\.\d{1,3})?)\.?(?:公里|千米|km)$/i);
-      if(exact)picks.push({n:Number(exact[1]),h:a.h});
-      if(kmUnit.test(a.s)){
+      // Heading values sit above the metrics. A value next to "累计爬升"
+      // and small map scale labels in metres are not travelled distance.
+      if(a.y>=top)continue;
+      const exact=distance(a.s);
+      if(exact?.unit&&(!metricUnit.test(exact.unit)||a.h>=first.h))picks.push({...exact,h:a.h});
+      if(distanceUnit.test(a.s)){
         for(const b of header){
-          if(!/^\d{1,3}(?:\.\d{1,3})?\.?$/.test(b.s)||b.l>=a.l||b.r<a.l-width*.22||b.r>a.l+width*.11||
+          const part=distance(b.s);
+          if(!part||part.unit||b.l>=a.l||b.r<a.l-width*.22||b.r>a.l+width*.11||
               b.b<a.t-b.h*.55||b.t>a.b||b.h<a.h*.9)continue;
-          picks.push({n:parseFloat(b.s),h:b.h});
+          if(!metricUnit.test(a.s)||b.h>=first.h)picks.push({n:part.n,unit:a.s,h:b.h});
         }
       }
     }
-    if(picks.length)distance=picks.sort((a,b)=>b.h-a.h)[0].n;
-    add('km',distance??value(/^(?:运动|总)?(?:距离|里程)/));
-    add('elapsed',value(/^(?:运动时间|运动时长|运动用时|总时长|用时)/,time));
+    const dist=value(/^(?:运动|骑行|游泳|总)?(?:距离|里程)/,distance)??picks.sort((a,b)=>b.h-a.h)[0];
+    if(dist){
+      const inMeters=dist.unit?metricUnit.test(dist.unit):out.sport==='swim';
+      if(out.sport==='swim'||(!out.sport&&inMeters))add('meters',inMeters?dist.n:Math.round(dist.n*1e6)/1000);
+      else add('km',inMeters?dist.n/1000:dist.n);
+    }
+    add('elapsed',value(/^(?:运动时间|运动时长|运动用时|骑行时间|游泳时间|训练时间|训练时长|总时长|用时)/,time));
+    if(!out.elapsed){
+      const clock=header.find(r=>/^\d{1,2}:\d\d:\d\d$/.test(r.s)&&r.h>=first.h);
+      if(clock)add('elapsed',time(clock.s));
+    }
     const pairs={
-      hr:/^(?:平均心率|均心率)/,maxHR:/^(?:最大|最高)心率/,speed:/^平均速度/,steps:/^(?:总)?步数/,
+      hr:/^(?:平均心率|均心率)/,maxHR:/^(?:最大|最高)心率/,speed:/^平均(?:速度|骑速|时速)/,steps:/^(?:总)?步数/,
+      maxSpeed:/^(?:最大|最高|最快)(?:速度|时速|骑速)/,rpm:/^平均踏频/,laps:/^(?:游泳|总)?趟数/,swolf:/^平均SWOLF/i,
       cadence:/^平均步频/,maxCadence:/^(?:最大|最高)步频/,stride:/^(?:平均步幅|平均步长)/,
       activeKcal:/^活动(?:消耗)?热量/,totalKcal:/^总(?:消耗热量|消耗|热量)/,
       load:/^训练负荷/,ascent:/^累计爬升/,low:/^最低海拔/,high:/^最高海拔/,
@@ -102,7 +135,10 @@
     };
     for(const [k,label] of Object.entries(pairs))add(k,value(label));
     add('restHours',value(/^恢复时间/,s=>/^(\d+)(?:小时|h)$/i.test(s)?scalar(s.replace(/h$/i,'小时')):undefined));
-    add('pace',value(/^平均配速(?:\(\/公里\))?/,pace));
+    const per100=value(/^(?:(?:平均)?百米配速|平均配速\(\/?100(?:米|m)\))/i,pace);
+    const avg=value(/^平均配速(?:\(\/公里\))?/,pace);
+    if(out.sport==='swim'||per100)add('swimPace',per100??avg);
+    else add('pace',avg);
     add('peak',value(/^最快配速\(实时\)/,pace));
     add('lap',value(/^最快配速\(\/?公里\)/,pace));
     // Only complete kilometre rows can disambiguate a poorly recognized best split.
@@ -123,6 +159,8 @@
     if(ends){add('recoveryStart',Number(ends[1]));add('recoveryEnd',Number(ends[2]));}
     for(const [key,label] of Object.entries({zone5:/^极限/,zone4:/^无氧耐力/,zone3:/^有氧耐力/,zone2:/^燃脂/,zone1:/^热身/}))
       add(key,value(label,s=>/^\d+分钟$/.test(s)?scalar(s):undefined,true));
+    // Keep candidate numbers available while the user corrects a misread title.
+    if(!draft&&out.sport)for(const key of Object.keys(out))if(!A.supports(out.sport,key))delete out[key];
     return out;
   }
   const api={extract,pace,time};

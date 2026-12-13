@@ -48,6 +48,7 @@ function quantityChoices(m){
   const unit=m.unit.split('/')[0],rest=/休息/.test(m.title);
   const list=unit==='组'?[1,2,3,4,5,6,7,8,9,10,11,12]:
     m.name==='km'?[.5,1,1.5,2,3,4,5,6,8,10,15,20]:
+    m.name==='meters'?[25,50,100,200,400,500,750,800,1000,1500,2000,3000]:
     m.name==='tail'?[0,5,10,15,20,25,30,35,40,45,50,55]:
     m.unit==='次/分'?[]:
     ['次','对'].includes(unit)?[0,1,2,3,4,5,6,8,10,12,15,20]:
@@ -169,11 +170,11 @@ function updateQuantity(field){
 function drawQuantity(){
   const {form,quantity:m}=currentSheet();
   const current=m.value,ready=quantityValid(m,current);
-  const [big,small]=quantitySteps(m),unit=m.pace?'分/公里':m.unit;
+  const [big,small]=quantitySteps(m),unit=m.unit;
   const view=quantityString(current,m.pace)||'—';
   const invalid=current!=null&&!ready;
   const offsets=[-big,-small,small,big];
-  const hintText=m.name==='steps'?'例如 12 345 步，依次选 1、23、45。':m.pace?'按每公里用时选择分和秒':m.time?'选分和秒，填入后按秒记录':
+  const hintText=m.name==='steps'?'例如 12 345 步，依次选 1、23、45。':m.pace?(m.name==='swimPace'?'按每百米用时选择分和秒':'按每公里用时选择分和秒'):m.time?'选分和秒，填入后按秒记录':
     m.last?'也可以点「以此微调」，再用加减号调整。':'选好数值后填入原表。';
   $('.q-display',form).innerHTML=`<div class="q-value"><strong>${view}</strong> ${esc(unit)}</div>
     <div class="q-changes">${offsets.map(delta=>{
